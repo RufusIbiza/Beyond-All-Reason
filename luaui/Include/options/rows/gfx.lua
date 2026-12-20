@@ -64,6 +64,68 @@ return function(model)
 	local currentDisplay = windowDisplay()
 	local selectedDisplay = currentDisplay
 
+	-- Multi-monitor mode: 1 = Single, 2 = Stretched-Window, 3 = Dual-Window
+	local hasMultiDisplays = (Spring.GetNumDisplays and Spring.GetNumDisplays() > 1) or (#displays > 1)
+	local hasDualWindowAPI = (Spring.SetSecondaryWindowEnabled ~= nil)
+
+	local function readMonitorMode()
+		if hasDualWindowAPI and Spring.GetConfigInt("SecondaryWindow", 0) == 1 then
+			return 3
+		elseif Spring.GetConfigInt("DualScreenMode", 0) == 1 then
+			return 2
+		end
+		return 1
+	end
+	local monitorMode = readMonitorMode()
+
+	local function getSecondaryDisplay()
+		if Spring.GetSecondaryDisplayIndex then
+			local idx = Spring.GetSecondaryDisplayIndex()
+			if idx and idx >= 1 and idx <= #displays then
+				return idx
+			end
+		end
+		for index, display in ipairs(displays) do
+			if display.width > 0 and index ~= currentDisplay then
+				return index
+			end
+		end
+		return currentDisplay
+	end
+
+	-- Compute stretched-window resolutions spanning all physical displays
+	local stretchedModes = {}
+	local stretchedModeNames = {}
+	local function buildStretchedModes()
+		stretchedModes = {}
+		stretchedModeNames = {}
+		local minX, minY = math.huge, math.huge
+		local maxX, minH = -math.huge, math.huge
+		local totalW = 0
+		for _, d in ipairs(displays) do
+			if d.width > 0 and d.height > 0 then
+				minX = math.min(minX, d.x or 0)
+				minY = math.min(minY, d.y or 0)
+				maxX = math.max(maxX, (d.x or 0) + d.width)
+				minH = math.min(minH, d.height)
+				totalW = totalW + d.width
+			end
+		end
+		if totalW > 0 and minH < math.huge then
+			local fullW = math.max(totalW, maxX - minX)
+			local scales = { 1.0, 0.75, 0.5 }
+			for _, sc in ipairs(scales) do
+				local w = math.floor(fullW * sc)
+				local h = math.floor(minH * sc)
+				if w >= 1280 and h >= 600 then
+					stretchedModes[#stretchedModes + 1] = { width = w, height = h, x = minX, y = minY }
+					stretchedModeNames[#stretchedModeNames + 1] = "Stretched " .. w .. " × " .. h
+				end
+			end
+		end
+	end
+	buildStretchedModes()
+
 	local resolutionNames, screenmodeOffset
 	local function listModes(displayIndex)
 		resolutionNames = {}
@@ -77,6 +139,24 @@ return function(model)
 		end
 	end
 	listModes(currentDisplay)
+
+	local secondaryModes, secondaryResolutionNames
+	local function listSecondaryModes(displayIndex)
+		secondaryModes = {}
+		secondaryResolutionNames = {}
+		for _, screenMode in ipairs(screenModes) do
+			if screenMode.display == displayIndex then
+				secondaryModes[#secondaryModes + 1] = screenMode
+				secondaryResolutionNames[#secondaryResolutionNames + 1] = screenMode.name
+			end
+		end
+		if #secondaryResolutionNames == 0 and displays[displayIndex] then
+			local d = displays[displayIndex]
+			secondaryModes[1] = { width = d.width, height = d.height, type = 2 }
+			secondaryResolutionNames[1] = "Borderless " .. d.width .. " × " .. d.height
+		end
+	end
+	listSecondaryModes(getSecondaryDisplay())
 
 	-- The entry the window is in now, if one is: fullscreen or borderless (the switcher's mode types 1 and
 	-- 2), the display span of its size (4), or the windowed mode of its size, borders included as the
@@ -169,10 +249,79 @@ return function(model)
 			category = types.basic,
 		},
 		{
+			id = "monitor_mode",
+			group = "gfx",
+			category = types.basic,
+			available = hasMultiDisplays or hasDualWindowAPI,
+			name = "Monitors",
+			type = "select",
+			options = hasDualWindowAPI and { "Single", "Stretched-Window", "Dual-Window" }
+				or { "Single", "Stretched-Window" },
+			value = monitorMode,
+			description = "Choose single monitor, stretched single-window across two monitors, or dual-window with an independent tactical display on your second monitor.",
+			onload = function(option)
+				monitorMode = readMonitorMode()
+				option.value = monitorMode
+			end,
+			onchange = function(option, value)
+				monitorMode = value
+				if value == 1 then
+					Spring.SetConfigInt("DualScreenMode", 0)
+					if Spring.SetSecondaryWindowEnabled then
+						Spring.SetSecondaryWindowEnabled(false)
+					end
+				elseif value == 2 then
+					if Spring.SetSecondaryWindowEnabled then
+						Spring.SetSecondaryWindowEnabled(false)
+					end
+					Spring.SetConfigInt("DualScreenMode", 1)
+				elseif value == 3 then
+					Spring.SetConfigInt("DualScreenMode", 0)
+					if Spring.SetSecondaryWindowEnabled then
+						Spring.SetSecondaryWindowEnabled(true)
+					end
+				end
+
+				local resOpt = getOption("resolution")
+				if resOpt then
+					if value == 2 then
+						resOpt.name = "Stretched Resolution"
+						buildStretchedModes()
+						resOpt.options = stretchedModeNames
+						resOpt.value = 1
+					elseif value == 3 then
+						resOpt.name = "Main Monitor Resolution"
+						currentDisplay = windowDisplay()
+						selectedDisplay = currentDisplay
+						listModes(currentDisplay)
+						resOpt.onload(resOpt)
+					else
+						resOpt.name = BAR.I18N("ui.settings.option.resolution")
+						currentDisplay = windowDisplay()
+						selectedDisplay = currentDisplay
+						listModes(currentDisplay)
+						resOpt.onload(resOpt)
+					end
+				end
+
+				local secResOpt = getOption("resolution_secondary")
+				if secResOpt and value == 3 then
+					listSecondaryModes(getSecondaryDisplay())
+					secResOpt.onload(secResOpt)
+				end
+
+				model.onListChanged()
+				model.forceUpdate = true
+			end,
+		},
+		{
 			id = "display",
 			group = "gfx",
 			category = types.basic,
 			available = #displayNames > 1, -- without it, resolution moves up a level
+			visible = function()
+				return monitorMode == 1
+			end,
 			name = BAR.I18N("ui.settings.option.display"),
 			type = "select",
 			options = displayNames,
@@ -193,20 +342,33 @@ return function(model)
 		},
 		{
 			id = "resolution",
-			parent = "display",
 			group = "gfx",
 			category = types.basic,
-			name = BAR.I18N("ui.settings.option.resolution"),
+			name = monitorMode == 3 and "Main Monitor Resolution"
+				or (monitorMode == 2 and "Stretched Resolution" or BAR.I18N("ui.settings.option.resolution")),
 			type = "select",
-			options = resolutionNames,
+			options = monitorMode == 2 and stretchedModeNames or resolutionNames,
 			value = Spring.GetConfigInt("SelectedScreenMode", 1),
 			description = BAR.I18N("ui.settings.option.resolution_descr"),
 			-- also run while the window is open, as the game window can be resized meanwhile
 			onload = function(option)
-				-- FIXME: disabled for now due to "Now whenever i do fullscreen or borderless the game will go to monitor 2 regardless of the chosen option. (I want the game on monitor 1)."
-				--if Spring.GetConfigInt('SelectedScreenMode', -1) >= 1 then		-- chobby sets SelectedScreenMode to -1 when it changes game window mode
-				--	WG['screenMode'].SetScreenMode(Spring.GetConfigInt('SelectedScreenMode', 1))
-				--end
+				if monitorMode == 2 then
+					option.name = "Stretched Resolution"
+					buildStretchedModes()
+					option.options = stretchedModeNames
+					local w, h = Spring.GetWindowGeometry()
+					for i, m in ipairs(stretchedModes) do
+						if m.width == w and m.height == h then
+							option.value = i
+							return false
+						end
+					end
+					option.value = 1
+					return false
+				end
+
+				option.name = monitorMode == 3 and "Main Monitor Resolution"
+					or BAR.I18N("ui.settings.option.resolution")
 
 				-- the window went to another display (a mode picked there, or dragged): list that one's modes
 				local moved = false
@@ -242,6 +404,20 @@ return function(model)
 			end,
 			-- the window moves a frame or more later; onload follows it to its display
 			onchange = function(option, value)
+				if monitorMode == 2 then
+					local m = stretchedModes[value]
+					if m then
+						Spring.SetConfigInt("Fullscreen", 0)
+						Spring.SetConfigInt("WindowBorderless", 1)
+						Spring.SetConfigInt("XResolutionWindowed", m.width)
+						Spring.SetConfigInt("YResolutionWindowed", m.height)
+						Spring.SetConfigInt("WindowPosX", m.x)
+						Spring.SetConfigInt("WindowPosY", m.y)
+						Spring.SendCommands("fullscreen 0")
+					end
+					return
+				end
+
 				if value > #resolutionNames then
 					return -- the size the window has now
 				end
@@ -249,6 +425,82 @@ return function(model)
 
 				if WG.screenMode then
 					WG.screenMode.SetScreenMode(value + screenmodeOffset)
+				end
+			end,
+		},
+		{
+			id = "resolution_secondary",
+			group = "gfx",
+			category = types.basic,
+			available = hasMultiDisplays or hasDualWindowAPI,
+			visible = function()
+				return monitorMode == 3
+			end,
+			name = "Secondary Monitor Resolution",
+			type = "select",
+			options = secondaryResolutionNames,
+			value = 1,
+			description = "Resolution and window mode for the secondary tactical display.",
+			onload = function(option)
+				local secDisp = getSecondaryDisplay()
+				listSecondaryModes(secDisp)
+				option.options = secondaryResolutionNames
+				local borderless2 = Spring.GetConfigInt("SecondaryWindowBorderless", 1) == 1
+				local curW, curH = 0, 0
+				if Spring.GetSecondaryViewGeometry then
+					local sw, sh, fullH = Spring.GetSecondaryViewGeometry()
+					curW = sw or 0
+					curH = fullH or sh or 0
+				end
+				for i, m in ipairs(secondaryModes) do
+					if borderless2 and (m.type == 2 or m.type == 1) then
+						option.value = i
+						return
+					elseif not borderless2 and m.type == 3 and m.width == curW and m.height == curH then
+						option.value = i
+						return
+					end
+				end
+				option.value = 1
+			end,
+			onchange = function(option, value)
+				local m = secondaryModes[value]
+				if m and Spring.SetSecondaryWindowResolution then
+					local isBorderless = (m.type ~= 3)
+					Spring.SetSecondaryWindowResolution(m.width, m.height, isBorderless)
+				end
+			end,
+		},
+		{
+			id = "swap_displays",
+			group = "gfx",
+			category = types.basic,
+			available = hasMultiDisplays or hasDualWindowAPI,
+			visible = function()
+				return monitorMode == 2 or monitorMode == 3
+			end,
+			name = "Swap Displays",
+			type = "click",
+			description = "Flip which monitor shows the main 3D game vs. the minimap and tactical UI.",
+			onclick = function()
+				if monitorMode == 2 then
+					local cur = Spring.GetConfigInt("DualScreenMiniMapOnLeft", 0)
+					Spring.SetConfigInt("DualScreenMiniMapOnLeft", cur == 1 and 0 or 1)
+				elseif monitorMode == 3 and Spring.SwapSecondaryWindowDisplays then
+					Spring.SwapSecondaryWindowDisplays()
+					currentDisplay = windowDisplay()
+					selectedDisplay = currentDisplay
+					listModes(currentDisplay)
+					listSecondaryModes(getSecondaryDisplay())
+					local resOpt = getOption("resolution")
+					if resOpt then
+						resOpt.onload(resOpt)
+					end
+					local secResOpt = getOption("resolution_secondary")
+					if secResOpt then
+						secResOpt.onload(secResOpt)
+					end
+					model.forceUpdate = true
 				end
 			end,
 		},

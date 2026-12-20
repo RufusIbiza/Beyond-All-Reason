@@ -73,6 +73,15 @@ end
 model.sliderRange = sliderRange
 
 local function showOption(option)
+	if option.visible ~= nil then
+		if type(option.visible) == "function" then
+			if not option.visible(option) then
+				return false
+			end
+		elseif not option.visible then
+			return false
+		end
+	end
 	if
 		not option.category
 		or option.category == types.basic

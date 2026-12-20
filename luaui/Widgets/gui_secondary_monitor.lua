@@ -312,24 +312,170 @@ local function onSecondaryResize(w, h)
 	end
 end
 
+local function registerSecondaryHandler()
+	if Spring.SetSecondaryWindowHandler and Spring.IsSecondaryWindowActive and Spring.IsSecondaryWindowActive() then
+		Spring.SetSecondaryWindowHandler({
+			Draw         = onSecondaryDraw,
+			MousePress   = onSecondaryMousePress,
+			MouseMove    = onSecondaryMouseMove,
+			MouseRelease = onSecondaryMouseRelease,
+			MouseWheel   = onSecondaryMouseWheel,
+			Resize       = onSecondaryResize,
+		})
+	end
+end
+
+local customOptionsRegistered = false
+local customOptionIds = {
+	"multiwin_monitor_mode",
+	"multiwin_secondary_resolution",
+	"multiwin_swap_displays",
+}
+
+local function registerCustomOptions()
+	if customOptionsRegistered or not WG or not WG.options or not WG.options.addOptions then
+		return
+	end
+	-- If the BAR fork's native Video Settings options are already present, don't duplicate them.
+	if WG.options.getOptionsList then
+		for _, id in ipairs(WG.options.getOptionsList()) do
+			if id == "monitor_mode" then
+				return
+			end
+		end
+	end
+
+	local screenModes = WG.screenMode and WG.screenMode.GetScreenModes() or {}
+	local displays = WG.screenMode and WG.screenMode.GetDisplays() or {}
+
+	local function getSecondaryDisplay()
+		if Spring.GetSecondaryDisplayIndex then
+			local idx = Spring.GetSecondaryDisplayIndex()
+			if idx and idx >= 1 and idx <= #displays then
+				return idx
+			end
+		end
+		return (#displays >= 2) and 2 or 1
+	end
+
+	local secondaryModes, secondaryResolutionNames = {}, {}
+	local function listSecondaryModes(displayIndex)
+		secondaryModes = {}
+		secondaryResolutionNames = {}
+		for _, m in ipairs(screenModes) do
+			if m.display == displayIndex then
+				secondaryModes[#secondaryModes + 1] = m
+				secondaryResolutionNames[#secondaryResolutionNames + 1] = m.name
+			end
+		end
+		if #secondaryResolutionNames == 0 and displays[displayIndex] then
+			local d = displays[displayIndex]
+			secondaryModes[1] = { width = d.width, height = d.height, type = 2 }
+			secondaryResolutionNames[1] = "Borderless " .. d.width .. " × " .. d.height
+		end
+		if #secondaryResolutionNames == 0 then
+			secondaryModes[1] = { width = 1440, height = 2560, type = 2 }
+			secondaryResolutionNames[1] = "Borderless (Native)"
+		end
+	end
+	listSecondaryModes(getSecondaryDisplay())
+
+	local function readMonitorMode()
+		if Spring.GetConfigInt("SecondaryWindow", 0) == 1 then
+			return 3
+		elseif Spring.GetConfigInt("DualScreenMode", 0) == 1 then
+			return 2
+		end
+		return 1
+	end
+
+	WG.options.addOptions({
+		{
+			id = "multiwin_monitor_mode",
+			name = "Monitors",
+			type = "select",
+			options = { "Single", "Stretched-Window", "Dual-Window" },
+			value = readMonitorMode(),
+			description = "Single: default single-monitor play. Stretched-Window: span one window across two monitors. Dual-Window: independent OS window per monitor.",
+			onchange = function(option, value)
+				if value == 1 then
+					Spring.SetConfigInt("DualScreenMode", 0)
+					Spring.SetConfigInt("SecondaryWindow", 0)
+					if Spring.SetSecondaryWindowEnabled then
+						Spring.SetSecondaryWindowEnabled(false)
+					end
+				elseif value == 2 then
+					Spring.SetConfigInt("SecondaryWindow", 0)
+					if Spring.SetSecondaryWindowEnabled then
+						Spring.SetSecondaryWindowEnabled(false)
+					end
+					Spring.SetConfigInt("DualScreenMode", 1)
+				elseif value == 3 then
+					Spring.SetConfigInt("DualScreenMode", 0)
+					Spring.SetConfigInt("SecondaryWindow", 1)
+					if Spring.SetSecondaryWindowEnabled then
+						Spring.SetSecondaryWindowEnabled(true)
+						registerSecondaryHandler()
+					end
+				end
+			end,
+		},
+		{
+			id = "multiwin_secondary_resolution",
+			name = "Secondary Monitor Resolution",
+			type = "select",
+			options = secondaryResolutionNames,
+			value = 1,
+			description = "Resolution and window mode for the secondary tactical display (Dual-Window mode).",
+			onchange = function(option, value)
+				local m = secondaryModes[value]
+				if m and Spring.SetSecondaryWindowResolution then
+					Spring.SetSecondaryWindowResolution(m.width, m.height, m.type ~= 3)
+				end
+			end,
+		},
+		{
+			id = "multiwin_swap_displays",
+			name = "Swap Displays",
+			type = "click",
+			description = "Flip which monitor shows the main 3D game vs. the minimap and tactical UI.",
+			onclick = function()
+				local mode = readMonitorMode()
+				if mode == 2 then
+					local cur = Spring.GetConfigInt("DualScreenMiniMapOnLeft", 0)
+					Spring.SetConfigInt("DualScreenMiniMapOnLeft", cur == 1 and 0 or 1)
+				elseif mode == 3 and Spring.SwapSecondaryWindowDisplays then
+					Spring.SwapSecondaryWindowDisplays()
+					listSecondaryModes(getSecondaryDisplay())
+				end
+			end,
+		},
+	})
+	customOptionsRegistered = true
+end
+
 function widget:Initialize()
-	if not Spring.IsSecondaryWindowActive or not Spring.IsSecondaryWindowActive() then
+	if not Spring.IsSecondaryWindowActive and not Spring.SetSecondaryWindowEnabled then
 		widgetHandler:RemoveWidget(widget)
 		return
 	end
 
-	Spring.SetSecondaryWindowHandler({
-		Draw         = onSecondaryDraw,
-		MousePress   = onSecondaryMousePress,
-		MouseMove    = onSecondaryMouseMove,
-		MouseRelease = onSecondaryMouseRelease,
-		MouseWheel   = onSecondaryMouseWheel,
-		Resize       = onSecondaryResize,
-	})
+	registerSecondaryHandler()
+	registerCustomOptions()
+end
+
+function widget:Update()
+	if not customOptionsRegistered and WG and WG.options and WG.options.addOptions then
+		registerCustomOptions()
+	end
 end
 
 function widget:Shutdown()
 	if Spring.SetSecondaryWindowHandler then
 		Spring.SetSecondaryWindowHandler(nil)
+	end
+	if customOptionsRegistered and WG and WG.options and WG.options.removeOptions then
+		WG.options.removeOptions(customOptionIds)
+		customOptionsRegistered = false
 	end
 end

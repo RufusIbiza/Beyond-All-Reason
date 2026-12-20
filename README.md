@@ -1,3 +1,31 @@
+# Beyond-All-Reason (Multi-Monitor UI Fork)
+
+> **Fork branch:** `feat/secondary-monitor-ui` — adds multi-monitor **Dual-Window** tactical UI widgets and in-game **Video Settings** integration for Beyond All Reason, designed to pair with the custom multi-window Recoil Engine fork ([`RufusIbiza/RecoilEngine`](https://github.com/RufusIbiza/RecoilEngine)).
+
+## Multi-Monitor UI Features
+
+- **In-Game Video Settings** (`luaui/Include/options/rows/gfx.lua`, `luaui/Include/options/model.lua`):
+  - **Monitors** selector above Resolution: `Single`, `Stretched-Window` (built-in dual-screen span), and `Dual-Window` (independent OS window per monitor).
+  - Per-monitor resolution dropdowns (**Main Monitor Resolution** & **Secondary Monitor Resolution**) in Dual-Window mode, and combined **Stretched Resolution** in Stretched-Window mode.
+  - **Swap Displays** button to flip which monitor shows the main 3D battlefield vs. the minimap and tactical UI.
+- **Secondary Display Widgets** (`luaui/Widgets/gui_secondary_*.lua`):
+  - `gui_secondary_monitor.lua` — Coordinator managing secondary-window draw/mouse routing, layout split, and hover-tooltip cleanup when moving the cursor back to the main screen.
+  - `gui_secondary_buildmenu.lua` — Expanded build palette (non-paginated grid) on the secondary monitor.
+  - `gui_secondary_ordermenu.lua` — Scaled command palette positioned on the right side of the secondary UI area.
+  - `gui_secondary_info.lua` — Unit info / tooltip details panel sized for the secondary display.
+  - `gui_secondary_advplayerslist.lua` — Player stats, music player, and FPS counter stack.
+  - `gui_secondary_unitgroups.lua` & `gui_secondary_idle_builders.lua` — Unit groups and idle constructors panels on the secondary display.
+  - `gui_secondary_player_tv.lua` — Pins the spectator "what player sees" button cleanly to the bottom-left of the primary display.
+
+### Quick Install (on top of an existing BAR install)
+
+1. Install the multi-window Recoil Engine build from [`RufusIbiza/RecoilEngine`](https://github.com/RufusIbiza/RecoilEngine) (`release/2026.09.03-multiwin` for live online play).
+2. Copy `luaui/Widgets/gui_secondary_*.lua` into your BAR data folder's `LuaUI/Widgets/` directory.
+3. For in-game Video Settings integration as a local user override, also copy `luaui/Include/options/model.lua` and `luaui/Include/options/rows/gfx.lua` into `LuaUI/Include/options/` (note: when running as user overrides outside a `.sdd` mod, `gui_options.lua` / `model.lua` need `VFS.RAW_FIRST` on their `VFS.Include` calls).
+4. Open **Settings → Video → Monitors** and choose **Dual-Window**.
+
+---
+
 # Beyond-All-Reason
 
 ![Discord](https://img.shields.io/discord/225695362004811776)

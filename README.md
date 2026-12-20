@@ -17,12 +17,20 @@
   - `gui_secondary_unitgroups.lua` & `gui_secondary_idle_builders.lua` — Unit groups and idle constructors panels on the secondary display.
   - `gui_secondary_player_tv.lua` — Pins the spectator "what player sees" button cleanly to the bottom-left of the primary display.
 
-### Quick Install (on top of an existing BAR install)
+### Quick Install (on top of an existing official BAR install)
 
-1. Install the multi-window Recoil Engine build from [`RufusIbiza/RecoilEngine`](https://github.com/RufusIbiza/RecoilEngine) (`release/2026.09.03-multiwin` for live online play).
-2. Copy `luaui/Widgets/gui_secondary_*.lua` into your BAR data folder's `LuaUI/Widgets/` directory.
-3. For in-game Video Settings integration as a local user override, also copy `luaui/Include/options/model.lua` and `luaui/Include/options/rows/gfx.lua` into `LuaUI/Include/options/` (note: when running as user overrides outside a `.sdd` mod, `gui_options.lua` / `model.lua` need `VFS.RAW_FIRST` on their `VFS.Include` calls).
-4. Open **Settings → Video → Monitors** and choose **Dual-Window**.
+Download the latest release from the [**Releases page**](https://github.com/RufusIbiza/Beyond-All-Reason/releases) (contains the Linux & Windows multi-window Recoil `2026.09.03` engine builds plus `bar-multiwin-widgets.zip`):
+
+1. Make sure you already have official Beyond All Reason installed (handles your account, maps, and game updates).
+2. Extract your platform's engine `.7z` archive into your BAR data folder at `engine/recoil_2026.09.03_multiwin/`:
+   - **Linux (Flatpak):** `~/.var/app/info.beyondallreason.bar/data/engine/recoil_2026.09.03_multiwin/`
+   - **Linux (AppImage):** `~/.local/share/Beyond All Reason/data/engine/recoil_2026.09.03_multiwin/`
+   - **Windows (experimental):** `%LOCALAPPDATA%\Programs\Beyond-All-Reason\data\engine\recoil_2026.09.03_multiwin\`
+3. Extract `bar-multiwin-widgets.zip` directly into your BAR data folder (this places the 8 `gui_secondary_*.lua` widgets into `LuaUI/Widgets/` and adds `bar-multiwin.sh` / `bar-multiwin.bat`).
+4. Launch using `bar-multiwin.sh` (Linux — set `BAR_DATA_DIR` if using AppImage, or `SDL_VIDEODRIVER=x11` on X11) or `bar-multiwin.bat` (Windows).
+5. In-game, open **Settings → Custom / Plugins → Monitors** and choose **Dual-Window** (when running the full BAR fork / after upstream merge, these controls appear directly under **Settings → Video**).
+
+> **Windows testers:** The Windows engine build is cross-compiled via Recoil's official MinGW container and is currently **experimental**. If you hit any issues (blank secondary window, VSync pacing, exclusive fullscreen, or DPI scaling), please open an issue with your `infolog.txt`.
 
 ---
 

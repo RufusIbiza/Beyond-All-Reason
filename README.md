@@ -1,6 +1,6 @@
 # Beyond-All-Reason (Multi-Monitor UI Fork)
 
-> **Fork branch:** `feat/secondary-monitor-ui` — adds multi-monitor **Dual-Window** tactical UI widgets and in-game **Video Settings** integration for Beyond All Reason, designed to pair with the custom multi-window Recoil Engine fork ([`RufusIbiza/RecoilEngine`](https://github.com/RufusIbiza/RecoilEngine)).
+> **Release branch:** `release/multiwin` — drop-in multi-monitor **Dual-Window** release packaging (`.zip` engine builds + standalone user-widget bundle) for official Beyond All Reason installs. For the clean upstream PR branches, see [`feat/secondary-monitor-ui`](https://github.com/RufusIbiza/Beyond-All-Reason/tree/feat/secondary-monitor-ui) and [`RufusIbiza/RecoilEngine` (`feat/secondary-monitor-window`)](https://github.com/RufusIbiza/RecoilEngine/tree/feat/secondary-monitor-window).
 
 ## Multi-Monitor UI Features
 
@@ -22,7 +22,7 @@
 Download the latest release from the [**Releases page**](https://github.com/RufusIbiza/Beyond-All-Reason/releases) (contains the Linux & Windows multi-window Recoil `2026.09.03` engine builds plus `bar-multiwin-widgets.zip`):
 
 1. Make sure you already have official Beyond All Reason installed (handles your account, maps, and game updates).
-2. Extract your platform's engine `.7z` archive into your BAR data folder at `engine/recoil_2026.09.03_multiwin/`:
+2. Extract your platform's engine `.zip` archive into your BAR data folder at `engine/recoil_2026.09.03_multiwin/`:
    - **Linux (Flatpak):** `~/.var/app/info.beyondallreason.bar/data/engine/recoil_2026.09.03_multiwin/`
    - **Linux (AppImage):** `~/.local/share/Beyond All Reason/data/engine/recoil_2026.09.03_multiwin/`
    - **Windows (experimental):** `%LOCALAPPDATA%\Programs\Beyond-All-Reason\data\engine\recoil_2026.09.03_multiwin\`
@@ -31,6 +31,8 @@ Download the latest release from the [**Releases page**](https://github.com/Rufu
 5. In-game, open **Settings → Custom / Plugins → Monitors** and choose **Dual-Window** (when running the full BAR fork / after upstream merge, these controls appear directly under **Settings → Video**).
 
 > **Windows testers:** The Windows engine build is cross-compiled via Recoil's official MinGW container and is currently **experimental**. If you hit any issues (blank secondary window, VSync pacing, exclusive fullscreen, or DPI scaling), please open an issue with your `infolog.txt`.
+
+> **AI Disclosure:** AI tools were used to assist with generating the code in this fork; all changes have been reviewed and tested in-game by humans and re-checked with additional LLMs for alignment with BAR's guidelines (`AGENTS.md` / `CONTRIBUTING.md`).
 
 ---
 

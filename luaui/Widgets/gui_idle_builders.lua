@@ -591,6 +591,9 @@ do
 end
 
 local function checkUnitGroupsPos(isViewresize)
+	if WG.SecondaryMonitor and WG.SecondaryMonitor.IsActive() then
+		return
+	end
 	if WG.unitgroups then
 		local _, py, sx, _ = WG.unitgroups.getPosition()
 		local oldPosX, oldPosY = posX, posY
@@ -635,7 +638,11 @@ end
 
 local doCheckUnitGroupsPos = false
 function widget:ViewResize(viewSizeX)
-	vsx, vsy = spGetViewGeometry()
+	if WG.SecondaryMonitor and WG.SecondaryMonitor.IsActive() then
+		vsx, vsy = WG.SecondaryMonitor.GetViewGeometry()
+	else
+		vsx, vsy = spGetViewGeometry()
+	end
 	-- the widget handler's (a new view size or interface setting), not the one following the menus every frame
 	if viewSizeX then
 		uiScale = Spring.GetConfigFloat("ui_scale", 1)
@@ -654,6 +661,18 @@ function widget:ViewResize(viewSizeX)
 	RectRound = WG.FlowUI.Draw.RectRound
 	UiElement = WG.FlowUI.Draw.Element
 	UiUnit = WG.FlowUI.Draw.Unit
+
+	if WG.SecondaryMonitor and WG.SecondaryMonitor.IsActive() then
+		local layout = WG.SecondaryMonitor.GetLayout("idlebuilders")
+		posX = layout.posX
+		posY = layout.posY
+		height = layout.height
+		buildmenuShowingPosY = posY
+		iconMargin = floor((backgroundPadding * 0.5) + 0.5)
+		iconSize = floor((height * vsy) - (posY - height > 0 and backgroundPadding or 0))
+		usedHeight = iconSize + (posY - height > 0 and backgroundPadding or 0)
+		return
+	end
 
 	if WG.buildmenu then
 		buildmenuBottomPosition = WG.buildmenu.getBottomPosition()

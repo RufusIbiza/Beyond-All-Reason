@@ -1,39 +1,3 @@
-# Beyond-All-Reason (Multi-Monitor UI Fork)
-
-> **Fork branch:** `feat/secondary-monitor-ui` — adds multi-monitor **Dual-Window** tactical UI widgets and in-game **Video Settings** integration for Beyond All Reason, designed to pair with the custom multi-window Recoil Engine fork ([`RufusIbiza/RecoilEngine`](https://github.com/RufusIbiza/RecoilEngine)).
-
-## Multi-Monitor UI Features
-
-- **In-Game Video Settings** (`luaui/Include/options/rows/gfx.lua`, `luaui/Include/options/model.lua`):
-  - **Monitors** selector above Resolution: `Single`, `Stretched-Window` (built-in dual-screen span), and `Dual-Window` (independent OS window per monitor).
-  - Per-monitor resolution dropdowns (**Main Monitor Resolution** & **Secondary Monitor Resolution**) in Dual-Window mode, and combined **Stretched Resolution** in Stretched-Window mode.
-  - **Swap Displays** button to flip which monitor shows the main 3D battlefield vs. the minimap and tactical UI.
-- **Secondary Display Widgets** (`luaui/Widgets/gui_secondary_*.lua`):
-  - `gui_secondary_monitor.lua` — Coordinator managing secondary-window draw/mouse routing, layout split, and hover-tooltip cleanup when moving the cursor back to the main screen.
-  - `gui_secondary_buildmenu.lua` — Expanded build palette (non-paginated grid) on the secondary monitor.
-  - `gui_secondary_ordermenu.lua` — Scaled command palette positioned on the right side of the secondary UI area.
-  - `gui_secondary_info.lua` — Unit info / tooltip details panel sized for the secondary display.
-  - `gui_secondary_advplayerslist.lua` — Player stats, music player, and FPS counter stack.
-  - `gui_secondary_unitgroups.lua` & `gui_secondary_idle_builders.lua` — Unit groups and idle constructors panels on the secondary display.
-  - `gui_secondary_player_tv.lua` — Pins the spectator "what player sees" button cleanly to the bottom-left of the primary display.
-
-### Quick Install (on top of an existing official BAR install)
-
-Download the latest release from the [**Releases page**](https://github.com/RufusIbiza/Beyond-All-Reason/releases) (contains the Linux & Windows multi-window Recoil `2026.09.03` engine builds plus `bar-multiwin-widgets.zip`):
-
-1. Make sure you already have official Beyond All Reason installed (handles your account, maps, and game updates).
-2. Extract your platform's engine `.7z` archive into your BAR data folder at `engine/recoil_2026.09.03_multiwin/`:
-   - **Linux (Flatpak):** `~/.var/app/info.beyondallreason.bar/data/engine/recoil_2026.09.03_multiwin/`
-   - **Linux (AppImage):** `~/.local/share/Beyond All Reason/data/engine/recoil_2026.09.03_multiwin/`
-   - **Windows (experimental):** `%LOCALAPPDATA%\Programs\Beyond-All-Reason\data\engine\recoil_2026.09.03_multiwin\`
-3. Extract `bar-multiwin-widgets.zip` directly into your BAR data folder (this places the 8 `gui_secondary_*.lua` widgets into `LuaUI/Widgets/` and adds `bar-multiwin.sh` / `bar-multiwin.bat`).
-4. Launch using `bar-multiwin.sh` (Linux — set `BAR_DATA_DIR` if using AppImage, or `SDL_VIDEODRIVER=x11` on X11) or `bar-multiwin.bat` (Windows).
-5. In-game, open **Settings → Custom / Plugins → Monitors** and choose **Dual-Window** (when running the full BAR fork / after upstream merge, these controls appear directly under **Settings → Video**).
-
-> **Windows testers:** The Windows engine build is cross-compiled via Recoil's official MinGW container and is currently **experimental**. If you hit any issues (blank secondary window, VSync pacing, exclusive fullscreen, or DPI scaling), please open an issue with your `infolog.txt`.
-
----
-
 # Beyond-All-Reason
 
 ![Discord](https://img.shields.io/discord/225695362004811776)

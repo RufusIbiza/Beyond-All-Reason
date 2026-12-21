@@ -477,6 +477,12 @@ for unitDefID, unitDef in pairs(UnitDefs) do
 end
 
 local function checkGuiShader(force)
+	if WG.SecondaryMonitor and WG.SecondaryMonitor.IsActive() then
+		if WG.guishader then
+			WG.guishader.RemoveDlist("ordermenu")
+		end
+		return
+	end
 	if WG.guishader then
 		if force and displayListGuiShader then
 			displayListGuiShader = gl.DeleteList(displayListGuiShader)
@@ -807,7 +813,11 @@ end
 
 function widget:ViewResize()
 	tracy.ZoneBeginN("W:OrderMenu:ViewResize")
-	vsx, vsy = spGetViewGeometry()
+	if WG.SecondaryMonitor and WG.SecondaryMonitor.IsActive() then
+		vsx, vsy = WG.SecondaryMonitor.GetViewGeometry()
+	else
+		vsx, vsy = spGetViewGeometry()
+	end
 	uiScale = Spring.GetConfigFloat("ui_scale", 1)
 	uiOpacity = Spring.GetConfigFloat("ui_opacity", 0.7)
 
@@ -840,7 +850,13 @@ function widget:ViewResize()
 	if WG.minimap then
 		minimapHeight = WG.minimap.getHeight()
 	end
-	if stickToBottom then
+	if WG.SecondaryMonitor and WG.SecondaryMonitor.IsActive() then
+		local layout = WG.SecondaryMonitor.GetLayout("ordermenu")
+		width = mathFloor(layout.width * vsx) / vsx
+		height = mathFloor(layout.height * vsy) / vsy
+		posX = 1.0 - width
+		posY = height
+	elseif stickToBottom then
 		posY = height
 		posX = width + (widgetSpaceMargin / vsx)
 	else
@@ -1135,8 +1151,10 @@ function widget:Update(dt)
 		end
 	end
 
+	local skipGuiShader = WG.SecondaryMonitor and WG.SecondaryMonitor.IsActive()
 	if
-		(WG.guishader and not displayListGuiShader) or (#commands == 0 and (not alwaysShow or spGetGameFrame() == 0))
+		(not skipGuiShader and WG.guishader and not displayListGuiShader)
+		or (#commands == 0 and (not alwaysShow or spGetGameFrame() == 0))
 	then
 		ordermenuShows = false
 	else

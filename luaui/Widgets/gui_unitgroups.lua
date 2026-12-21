@@ -84,7 +84,11 @@ local buildmenuAlwaysShow = false
 local buildmenuShowingPosY = 0
 
 function widget:ViewResize()
-	vsx, vsy = spGetViewGeometry()
+	if WG.SecondaryMonitor and WG.SecondaryMonitor.IsActive() then
+		vsx, vsy = WG.SecondaryMonitor.GetViewGeometry()
+	else
+		vsx, vsy = spGetViewGeometry()
+	end
 	uiScale = Spring.GetConfigFloat("ui_scale", 1)
 	height = setHeight * uiScale
 
@@ -99,33 +103,41 @@ function widget:ViewResize()
 	UiElement = WG.FlowUI.Draw.Element
 	UiUnit = WG.FlowUI.Draw.Unit
 
-	if WG.buildmenu then
-		buildmenuBottomPosition = WG.buildmenu.getBottomPosition()
-		buildmenuAlwaysShow = WG.buildmenu.getAlwaysShow()
-	end
-
-	local omPosX, omPosY, omWidth, omHeight = 0, 0, 0, 0
-	if WG.ordermenu then
-		omPosX, omPosY, omWidth, omHeight = WG.ordermenu.getPosition()
-	end
-	ordermenuPosY = omPosY
-
-	if buildmenuBottomPosition then
-		posY = omHeight + (widgetSpaceMargin / vsy)
-		if omPosX <= 0.01 then
-			posX = omPosX + omWidth + (widgetSpaceMargin / vsx)
-		else
-			posX = 0
-		end
-	else
-		posY = 0
-		posX = omPosX + omWidth + (widgetSpaceMargin / vsx)
-	end
-
-	if buildmenuBottomPosition and not buildmenuAlwaysShow then
+	if WG.SecondaryMonitor and WG.SecondaryMonitor.IsActive() then
+		local layout = WG.SecondaryMonitor.GetLayout("unitgroups")
+		posX = layout.posX
+		posY = layout.posY
+		height = layout.height
 		buildmenuShowingPosY = posY
-		if not selectedUnits[1] or not WG.buildmenu.getIsShowing() then
+	else
+		if WG.buildmenu then
+			buildmenuBottomPosition = WG.buildmenu.getBottomPosition()
+			buildmenuAlwaysShow = WG.buildmenu.getAlwaysShow()
+		end
+
+		local omPosX, omPosY, omWidth, omHeight = 0, 0, 0, 0
+		if WG.ordermenu then
+			omPosX, omPosY, omWidth, omHeight = WG.ordermenu.getPosition()
+		end
+		ordermenuPosY = omPosY
+
+		if buildmenuBottomPosition then
+			posY = omHeight + (widgetSpaceMargin / vsy)
+			if omPosX <= 0.01 then
+				posX = omPosX + omWidth + (widgetSpaceMargin / vsx)
+			else
+				posX = 0
+			end
+		else
 			posY = 0
+			posX = omPosX + omWidth + (widgetSpaceMargin / vsx)
+		end
+
+		if buildmenuBottomPosition and not buildmenuAlwaysShow then
+			buildmenuShowingPosY = posY
+			if not selectedUnits[1] or not WG.buildmenu.getIsShowing() then
+				posY = 0
+			end
 		end
 	end
 
@@ -693,7 +705,12 @@ function widget:Update(dt)
 			widget:ViewResize()
 			doUpdate = true
 		end
-		if buildmenuBottomPosition and not buildmenuAlwaysShow and WG.info then
+		if
+			not (WG.SecondaryMonitor and WG.SecondaryMonitor.IsActive())
+			and buildmenuBottomPosition
+			and not buildmenuAlwaysShow
+			and WG.info
+		then
 			if
 				(not selectedUnits[1] or not WG.buildmenu.getIsShowing())
 				and (posX > 0 or not WG.info.getIsShowing())

@@ -619,7 +619,11 @@ end
 
 local function updatePosition()
 	local prevPos = parentPos
-	if WG.displayinfo ~= nil then
+	if WG.SecondaryMonitor and WG.SecondaryMonitor.IsActive() then
+		local layout = WG.SecondaryMonitor.GetLayout("playertv")
+		local scale = (vsy / layout.baseHeight) * (1 + (Spring.GetConfigFloat("ui_scale", 1) - 1) / 1.25)
+		parentPos = { 0, 0, 0, mathFloor(layout.rightWidth * scale), scale }
+	elseif WG.displayinfo ~= nil then
 		parentPos = WG.displayinfo.GetPosition() -- returns {top,left,bottom,right,widgetScale}
 	elseif WG.unittotals ~= nil then
 		parentPos = WG.unittotals.GetPosition() -- returns {top,left,bottom,right,widgetScale}

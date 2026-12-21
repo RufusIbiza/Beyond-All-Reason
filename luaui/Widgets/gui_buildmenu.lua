@@ -431,6 +431,12 @@ local function isValidBuildmenuGeometry()
 end
 
 local function checkGuishader(force)
+	if WG.SecondaryMonitor and WG.SecondaryMonitor.IsActive() then
+		if WG.guishader then
+			WG.guishader.RemoveDlist("buildmenu")
+		end
+		return
+	end
 	if WG.guishader then
 		if force and dlistGuishader then
 			dlistGuishader = gl.DeleteList(dlistGuishader)
@@ -673,7 +679,11 @@ end
 
 function widget:ViewResize()
 	tracy.ZoneBeginN("W:BuildMenu:ViewResize")
-	vsx, vsy = spGetViewGeometry()
+	if WG.SecondaryMonitor and WG.SecondaryMonitor.IsActive() then
+		vsx, vsy = WG.SecondaryMonitor.GetViewGeometry()
+	else
+		vsx, vsy = spGetViewGeometry()
+	end
 	ui_scale = Spring.GetConfigFloat("ui_scale", 1)
 	ui_opacity = Spring.GetConfigFloat("ui_opacity", 0.7)
 
@@ -696,7 +706,17 @@ function widget:ViewResize()
 
 	activeAreaMargin = math_ceil(bgpadding * cfgActiveAreaMargin)
 
-	if stickToBottom then
+	if WG.SecondaryMonitor and WG.SecondaryMonitor.IsActive() then
+		local layout = WG.SecondaryMonitor.GetLayout("buildmenu")
+		posX = layout.posX
+		posX2 = vsx
+		width = layout.width
+		posY = layout.posY
+		posY2 = layout.posY2
+		height = posY - posY2
+		minColls = layout.minCols
+		maxColls = layout.maxCols
+	elseif stickToBottom then
 		posY = math_floor(0.14 * ui_scale * vsy) / vsy
 		posY2 = 0
 		posX = ordermenuLeft + widgetSpaceMargin

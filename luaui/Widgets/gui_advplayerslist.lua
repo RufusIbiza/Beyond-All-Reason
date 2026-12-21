@@ -735,6 +735,11 @@ function SetMaxPlayerNameWidth()
 end
 
 function GeometryChange()
+	if WG.SecondaryMonitor and WG.SecondaryMonitor.IsActive() then
+		widgetPosX = bgpadding or 0
+		widgetRight = widgetPosX + (widgetWidth * widgetScale)
+		return
+	end
 	--check if disappeared off the edge of screen
 	widgetRight = widgetWidth + widgetPosX
 	if widgetRight > vsx - (backgroundMargin * widgetScale) then
@@ -4977,6 +4982,19 @@ function updateWidgetScale()
 		customScale = 0.65
 	end
 	local prevWidgetScale = widgetScale
+	if WG.SecondaryMonitor and WG.SecondaryMonitor.IsActive() then
+		local layout = WG.SecondaryMonitor.GetLayout("advplayerslist")
+		widgetScale = (vsy / layout.baseHeight) * layout.scaleFactor
+		if prevWidgetScale ~= widgetScale then
+			prevWidgetScale = widgetScale
+			forceMainListRefresh = true
+		end
+		widgetPosX = bgpadding
+		widgetRight = bgpadding + (widgetWidth * widgetScale)
+		widgetPosY = bgpadding
+		widgetTop = widgetPosY + widgetHeight + bgpadding
+		return
+	end
 	widgetScale = (vsy / 980) * (1 + ((vsx / vsy) * 0.065)) * customScale
 	widgetScale = widgetScale * (1 + (Spring.GetConfigFloat("ui_scale", 1) - 1) / 1.25)
 	if prevWidgetScale ~= widgetScale then
@@ -4997,7 +5015,11 @@ function widget:SettingChanged(key)
 end
 
 function widget:ViewResize()
-	vsx, vsy = spGetViewGeometry()
+	if WG.SecondaryMonitor and WG.SecondaryMonitor.IsActive() then
+		vsx, vsy = WG.SecondaryMonitor.GetViewGeometry()
+	else
+		vsx, vsy = spGetViewGeometry()
+	end
 
 	-- Update cached font scale factors
 	local vsyRatio = 1 - (vsy / 1200)

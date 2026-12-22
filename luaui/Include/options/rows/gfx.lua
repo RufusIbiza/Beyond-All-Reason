@@ -481,11 +481,11 @@ return function(model)
 			end,
 			name = "Secondary Monitor Layout",
 			type = "select",
-			options = { "Auto", "Portrait (Minimap Top)", "Landscape (Minimap Left)" },
-			value = math.max(1, math.min(3, Spring.GetConfigInt("SecondaryWindowLayout", 0) + 1)),
-			description = "Split layout for the secondary monitor: Auto chooses Landscape when width > height, Portrait otherwise.",
+			options = { "Auto", "Portrait (Minimap Top)", "Landscape (Secondary Left)", "Landscape (Secondary Right)" },
+			value = math.max(1, math.min(4, Spring.GetConfigInt("SecondaryWindowLayout", 0) + 1)),
+			description = "Split layout for the secondary monitor: Auto picks Portrait or Landscape (Left/Right) from your display geometry.",
 			onload = function(option)
-				option.value = math.max(1, math.min(3, Spring.GetConfigInt("SecondaryWindowLayout", 0) + 1))
+				option.value = math.max(1, math.min(4, Spring.GetConfigInt("SecondaryWindowLayout", 0) + 1))
 			end,
 			onchange = function(option, value)
 				local mode = value - 1

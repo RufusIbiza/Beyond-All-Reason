@@ -736,7 +736,8 @@ end
 
 function GeometryChange()
 	if WG.SecondaryMonitor and WG.SecondaryMonitor.IsActive() then
-		widgetPosX = bgpadding or 0
+		local layout = WG.SecondaryMonitor.GetLayout("advplayerslist")
+		widgetPosX = math.floor((layout.posX or 0) * vsx) + (bgpadding or 0)
 		widgetRight = widgetPosX + (widgetWidth * widgetScale)
 		return
 	end
@@ -4989,9 +4990,9 @@ function updateWidgetScale()
 			prevWidgetScale = widgetScale
 			forceMainListRefresh = true
 		end
-		widgetPosX = bgpadding
-		widgetRight = bgpadding + (widgetWidth * widgetScale)
-		widgetPosY = bgpadding
+		widgetPosX = math.floor((layout.posX or 0) * vsx) + bgpadding
+		widgetRight = widgetPosX + (widgetWidth * widgetScale)
+		widgetPosY = math.floor((layout.posY or 0) * vsy) + bgpadding
 		widgetTop = widgetPosY + widgetHeight + bgpadding
 		return
 	end

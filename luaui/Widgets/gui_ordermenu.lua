@@ -854,7 +854,7 @@ function widget:ViewResize()
 		local layout = WG.SecondaryMonitor.GetLayout("ordermenu")
 		width = mathFloor(layout.width * vsx) / vsx
 		height = mathFloor(layout.height * vsy) / vsy
-		posX = 1.0 - width
+		posX = layout.posX or (1.0 - width)
 		posY = height
 	elseif stickToBottom then
 		posY = height

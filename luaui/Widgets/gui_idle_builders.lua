@@ -273,22 +273,27 @@ local function drawContent()
 	end
 
 	if numIcons > 0 then
+		local secLayout = WG.SecondaryMonitor
+			and WG.SecondaryMonitor.IsActive()
+			and WG.SecondaryMonitor.GetLayout("idlebuilders")
+		local maxCols = secLayout and secLayout.maxCols
+		local cellStep = iconSize - backgroundPadding
 		local iconCounter = 0
 		iconButtons = {}
 		for i = 1, maxIcons do
 			if existingIcons[i] then
+				local col = maxCols and (iconCounter % maxCols) or iconCounter
+				local row = maxCols and floor(iconCounter / maxCols) or 0
+				local iconX1 = backgroundRect[1]
+					+ backgroundPadding
+					+ (cellStep * col)
+					+ (maxCols and 0 or startOffsetX)
+				local iconY1 = backgroundRect[2] + (posY - height > 0 and backgroundPadding or 0) + (cellStep * row)
 				local iconRect = {
-					backgroundRect[1]
-						+ backgroundPadding
-						+ ((iconSize - backgroundPadding) * iconCounter)
-						+ startOffsetX,
-					backgroundRect[2] + (posY - height > 0 and backgroundPadding or 0),
-					backgroundRect[1]
-						+ backgroundPadding
-						+ (iconSize - backgroundPadding)
-						+ ((iconSize - backgroundPadding) * iconCounter)
-						+ startOffsetX,
-					backgroundRect[4] - backgroundPadding,
+					iconX1,
+					iconY1,
+					iconX1 + cellStep,
+					maxCols and (iconY1 + cellStep) or (backgroundRect[4] - backgroundPadding),
 				}
 
 				local unitCount = #idleList[existingIcons[i]]
@@ -481,7 +486,14 @@ local function updateList(force)
 		if numIcons > 0 and alwaysShowLabel then
 			startOffsetX = iconWidth
 		end
-		usedWidth = (iconWidth * mult) + backgroundPadding + backgroundPadding + startOffsetX
+		local secLayout = WG.SecondaryMonitor
+			and WG.SecondaryMonitor.IsActive()
+			and WG.SecondaryMonitor.GetLayout("idlebuilders")
+		local maxCols = secLayout and secLayout.maxCols
+		local gridCols = maxCols and min(mult, maxCols) or mult
+		local gridRows = maxCols and math.ceil(mult / maxCols) or 1
+		usedWidth = (iconWidth * gridCols) + backgroundPadding + backgroundPadding + (maxCols and 0 or startOffsetX)
+		local boxHeight = maxCols and ((iconWidth * gridRows) + backgroundPadding + backgroundPadding) or usedHeight
 		if usedWidth > uiTexWidth then
 			uiTexWidth = usedWidth
 			if uiTex then
@@ -495,7 +507,7 @@ local function updateList(force)
 			floor(posX * vsx),
 			floor(posY * vsy),
 			floor(posX * vsx) + usedWidth,
-			floor(posY * vsy) + usedHeight,
+			floor(posY * vsy) + boxHeight,
 		}
 		-- the textures are as high as the bar
 		local heightChanged = usedHeight ~= prevBackgroundHeight

@@ -16,72 +16,124 @@ end
 local LAYOUTS = {
 	portrait = {
 		buildmenu = {
-			posX = 0,
-			width = 1.0,
+			posX = 0.225,
+			width = 0.775,
 			posY = 1.0,
 			posY2 = 0.34,
-			minCols = 10,
-			maxCols = 14,
+			minCols = 8,
+			maxCols = 12,
 		},
 		ordermenu = {
+			posX = 0.58,
 			width = 0.42,
 			height = 0.33,
 		},
 		info = {
-			leftFrac = 0.22,
+			leftFrac = 0.225,
 			rightFrac = 0.575,
 			aspectRatio = 2.55,
 		},
 		advplayerslist = {
+			posX = 0.0,
+			posY = 0.0,
 			scaleFactor = 1.32,
 			baseHeight = 980,
 		},
-		idlebuilders = {
-			posX = 0,
-			posY = 0.252,
-			height = 0.072,
-		},
 		unitgroups = {
-			posX = 0,
-			posY = 0.17,
-			height = 0.072,
+			posX = 0.225,
+			posY = 0.165,
+			height = 0.042,
+			maxCols = 7,
+		},
+		idlebuilders = {
+			posX = 0.225,
+			posY = 0.252,
+			height = 0.042,
+			maxCols = 7,
 		},
 		playertv = {
 			baseHeight = 880,
 			rightWidth = 220,
 		},
 	},
-	landscape = {
+	landscape_left = {
 		buildmenu = {
-			posX = 0,
-			width = 1.0,
-			posY = 1.0,
-			posY2 = 0.44,
-			minCols = 8,
-			maxCols = 11,
+			posX = 0.57,
+			width = 0.43,
+			posY = 0.44,
+			posY2 = 0.0,
+			minCols = 6,
+			maxCols = 9,
 		},
 		ordermenu = {
-			width = 0.44,
-			height = 0.34,
+			posX = 0.38,
+			width = 0.185,
+			height = 0.44,
 		},
 		info = {
-			leftFrac = 0.24,
-			rightFrac = 0.555,
-			aspectRatio = 2.2,
+			leftFrac = 0.0,
+			rightFrac = 0.375,
+			aspectRatio = 3.2,
 		},
 		advplayerslist = {
-			scaleFactor = 1.05,
-			baseHeight = 980,
+			posX = 0.0,
+			posY = 0.185,
+			scaleFactor = 1.15,
+			baseHeight = 1080,
 		},
 		idlebuilders = {
-			posX = 0,
-			posY = 0.355,
-			height = 0.070,
+			posX = 0.255,
+			posY = 0.185,
+			height = 0.056,
+			maxCols = 1,
 		},
 		unitgroups = {
-			posX = 0,
-			posY = 0.275,
-			height = 0.070,
+			posX = 0.315,
+			posY = 0.185,
+			height = 0.056,
+			maxCols = 1,
+		},
+		playertv = {
+			baseHeight = 880,
+			rightWidth = 220,
+		},
+	},
+	landscape_right = {
+		buildmenu = {
+			posX = 0.0,
+			width = 0.43,
+			posY = 0.44,
+			posY2 = 0.0,
+			minCols = 6,
+			maxCols = 9,
+		},
+		ordermenu = {
+			posX = 0.435,
+			width = 0.185,
+			height = 0.44,
+		},
+		info = {
+			leftFrac = 0.625,
+			rightFrac = 1.0,
+			aspectRatio = 3.2,
+		},
+		advplayerslist = {
+			posX = 0.745,
+			posY = 0.185,
+			scaleFactor = 1.15,
+			baseHeight = 1080,
+		},
+		idlebuilders = {
+			posX = 0.685,
+			posY = 0.185,
+			height = 0.056,
+			maxCols = 1,
+		},
+		unitgroups = {
+			posX = 0.625,
+			posY = 0.185,
+			height = 0.056,
+			maxCols = 1,
 		},
 		playertv = {
 			baseHeight = 880,
@@ -178,8 +230,10 @@ end
 
 local function getLayoutMode()
 	local mode = Spring.GetConfigInt("SecondaryWindowLayout", 0)
-	if mode == 2 then
-		return "landscape"
+	if mode == 3 then
+		return "landscape_right"
+	elseif mode == 2 then
+		return "landscape_left"
 	elseif mode == 1 then
 		return "portrait"
 	end
@@ -188,7 +242,7 @@ local function getLayoutMode()
 		local w = fullW or sw or 0
 		local h = fullH or sh or 0
 		if w > 0 and h > 0 and w > h then
-			return "landscape"
+			return "landscape_left"
 		end
 	end
 	return "portrait"

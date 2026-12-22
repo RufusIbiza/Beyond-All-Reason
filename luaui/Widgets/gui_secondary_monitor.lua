@@ -13,41 +13,80 @@ function widget:GetInfo()
 	}
 end
 
-local LAYOUT = {
-	buildmenu = {
-		posX = 0,
-		width = 1.0,
-		posY = 1.0,
-		posY2 = 0.34,
-		minCols = 10,
-		maxCols = 14,
+local LAYOUTS = {
+	portrait = {
+		buildmenu = {
+			posX = 0,
+			width = 1.0,
+			posY = 1.0,
+			posY2 = 0.34,
+			minCols = 10,
+			maxCols = 14,
+		},
+		ordermenu = {
+			width = 0.42,
+			height = 0.33,
+		},
+		info = {
+			leftFrac = 0.22,
+			rightFrac = 0.575,
+			aspectRatio = 2.55,
+		},
+		advplayerslist = {
+			scaleFactor = 1.32,
+			baseHeight = 980,
+		},
+		idlebuilders = {
+			posX = 0,
+			posY = 0.252,
+			height = 0.072,
+		},
+		unitgroups = {
+			posX = 0,
+			posY = 0.17,
+			height = 0.072,
+		},
+		playertv = {
+			baseHeight = 880,
+			rightWidth = 220,
+		},
 	},
-	ordermenu = {
-		width = 0.42,
-		height = 0.33,
-	},
-	info = {
-		leftFrac = 0.22,
-		rightFrac = 0.575,
-		aspectRatio = 2.55,
-	},
-	advplayerslist = {
-		scaleFactor = 1.32,
-		baseHeight = 980,
-	},
-	idlebuilders = {
-		posX = 0,
-		posY = 0.252,
-		height = 0.072,
-	},
-	unitgroups = {
-		posX = 0,
-		posY = 0.17,
-		height = 0.072,
-	},
-	playertv = {
-		baseHeight = 880,
-		rightWidth = 220,
+	landscape = {
+		buildmenu = {
+			posX = 0,
+			width = 1.0,
+			posY = 1.0,
+			posY2 = 0.44,
+			minCols = 8,
+			maxCols = 11,
+		},
+		ordermenu = {
+			width = 0.44,
+			height = 0.34,
+		},
+		info = {
+			leftFrac = 0.24,
+			rightFrac = 0.555,
+			aspectRatio = 2.2,
+		},
+		advplayerslist = {
+			scaleFactor = 1.05,
+			baseHeight = 980,
+		},
+		idlebuilders = {
+			posX = 0,
+			posY = 0.355,
+			height = 0.070,
+		},
+		unitgroups = {
+			posX = 0,
+			posY = 0.275,
+			height = 0.070,
+		},
+		playertv = {
+			baseHeight = 880,
+			rightWidth = 220,
+		},
 	},
 }
 
@@ -135,6 +174,24 @@ local mouseOwner = nil
 
 local function isSecondaryActive()
 	return Spring.IsSecondaryWindowActive ~= nil and Spring.IsSecondaryWindowActive()
+end
+
+local function getLayoutMode()
+	local mode = Spring.GetConfigInt("SecondaryWindowLayout", 0)
+	if mode == 2 then
+		return "landscape"
+	elseif mode == 1 then
+		return "portrait"
+	end
+	if Spring.GetSecondaryViewGeometry then
+		local sw, sh, _, _, fullW, fullH = Spring.GetSecondaryViewGeometry()
+		local w = fullW or sw or 0
+		local h = fullH or sh or 0
+		if w > 0 and h > 0 and w > h then
+			return "landscape"
+		end
+	end
+	return "portrait"
 end
 
 local function getSecondaryViewGeometry()
@@ -383,8 +440,21 @@ function widget:Initialize()
 	WG.SecondaryMonitor = {
 		IsActive = isSecondaryActive,
 		GetViewGeometry = getSecondaryViewGeometry,
+		GetLayoutMode = getLayoutMode,
 		GetLayout = function(widgetKey)
-			return LAYOUT[widgetKey]
+			return LAYOUTS[getLayoutMode()][widgetKey]
+		end,
+		SetLayoutMode = function(mode)
+			Spring.SetConfigInt("SecondaryWindowLayout", mode)
+			if Spring.SetSecondaryWindowLayout then
+				Spring.SetSecondaryWindowLayout(mode)
+			end
+			if Spring.GetSecondaryViewGeometry then
+				local sw, sh = Spring.GetSecondaryViewGeometry()
+				if sw and sh and sw > 0 and sh > 0 then
+					onSecondaryResize(sw, sh)
+				end
+			end
 		end,
 	}
 

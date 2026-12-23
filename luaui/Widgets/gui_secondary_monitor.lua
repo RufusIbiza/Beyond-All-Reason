@@ -16,8 +16,8 @@ end
 local LAYOUTS = {
 	portrait = {
 		buildmenu = {
-			posX = 0.225,
-			width = 0.775,
+			posX = 0.245,
+			width = 0.755,
 			posY = 1.0,
 			posY2 = 0.34,
 			minCols = 8,
@@ -29,7 +29,7 @@ local LAYOUTS = {
 			height = 0.33,
 		},
 		info = {
-			leftFrac = 0.225,
+			leftFrac = 0.245,
 			rightFrac = 0.575,
 			aspectRatio = 2.55,
 		},
@@ -40,15 +40,15 @@ local LAYOUTS = {
 			baseHeight = 980,
 		},
 		unitgroups = {
-			posX = 0.225,
-			posY = 0.165,
-			height = 0.042,
+			posX = 0.245,
+			posY = 0.236,
+			height = 0.048,
 			maxCols = 7,
 		},
 		idlebuilders = {
-			posX = 0.225,
-			posY = 0.252,
-			height = 0.042,
+			posX = 0.245,
+			posY = 0.288,
+			height = 0.048,
 			maxCols = 7,
 		},
 		playertv = {

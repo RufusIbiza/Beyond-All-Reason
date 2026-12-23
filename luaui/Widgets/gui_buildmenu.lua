@@ -708,7 +708,7 @@ function widget:ViewResize()
 
 	if WG.SecondaryMonitor and WG.SecondaryMonitor.IsActive() then
 		local layout = WG.SecondaryMonitor.GetLayout("buildmenu")
-		posX = layout.posX
+		posX = math_floor(layout.posX * vsx)
 		posX2 = math_floor((layout.posX + layout.width) * vsx)
 		width = layout.width
 		posY = layout.posY

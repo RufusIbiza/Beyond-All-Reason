@@ -1,15 +1,13 @@
-local widget = widget ---@type Widget
-
 function widget:GetInfo()
 	return {
-		name = "Secondary Monitor UI Host",
-		desc = "Routes tactical UI widgets to the secondary monitor window when Dual-Window mode is active",
-		author = "RufusIbiza",
-		date = "2026-12-20",
-		license = "GNU GPL, v2 or later",
-		layer = -9999999,
-		enabled = true,
-		handler = true,
+		name      = "Secondary Monitor UI Host",
+		desc      = "Routes Build menu, Order menu, Selected Units, Info, and Tooltip widgets to the secondary monitor window",
+		author    = "Antigravity",
+		date      = "2026-12-18",
+		license   = "GNU GPL, v2 or later",
+		layer     = -9999999,
+		enabled   = true,
+		handler   = true,
 	}
 end
 
@@ -142,88 +140,6 @@ local LAYOUTS = {
 	},
 }
 
-local SECONDARY_WIDGETS = {
-	["Build menu"] = true,
-	["Order menu"] = true,
-	["Info"] = true,
-	["AdvPlayersList"] = true,
-	["Unit Groups"] = true,
-	["Idle Builders"] = true,
-	["AdvPlayersList Music Player New"] = true,
-	["AdvPlayersList Game Info"] = true,
-	["Selected Units GL4"] = true,
-	["Tooltip"] = true,
-	["Unit Stats"] = true,
-}
-
-local HIDE_ON_MAIN_WIDGETS = {
-	["Grid menu"] = true,
-	["Minimap"] = true,
-	["Picture-in-Picture Minimap"] = true,
-}
-
-local DETACH_CALLINS = {
-	"DrawScreen",
-	"DrawScreenEffects",
-	"DrawScreenPost",
-	"MousePress",
-	"MouseMove",
-	"MouseWheel",
-	"IsAbove",
-	"ViewResize",
-}
-
-local HIDE_EXTRA_CALLINS = {
-	"KeyPress",
-	"KeyRelease",
-	"Update",
-	"GameFrame",
-	"SelectionChanged",
-	"CommandsChanged",
-	"UnitCommand",
-	"CommandNotify",
-	"ActiveCommandChanged",
-	"DrawWorld",
-}
-
-local GUISHADER_PURGE_NAMES = {
-	"buildmenu",
-	"buildmenubuilders",
-	"buildmenubuildersnext",
-	"gridmenu",
-	"ordermenu",
-	"info",
-	"selectedunits",
-	"selectedunits_gl4",
-	"tooltip",
-	"tooltip_buildmenu",
-	"2tooltip_buildmenu",
-	"tooltip_ordermenu",
-	"2tooltip_ordermenu",
-	"tooltip_music",
-	"2tooltip_music",
-	"tooltip_advplayerlist",
-	"2tooltip_advplayerlist",
-	"unitstats",
-	"unit_stats_title",
-	"unit_stats_data",
-	"minimap",
-	"music",
-	"advplayerlist",
-	"displayinfo",
-	"unittotals",
-	"unitgroups",
-	"idlebuilders",
-}
-
-local spGetViewGeometry = Spring.GetViewGeometry
-
-local capturedSet = {}
-local capturedList = {}
-local hiddenMainSet = {}
-local lastRevision = -1
-local mouseOwner = nil
-
 local function isSecondaryActive()
 	return Spring.IsSecondaryWindowActive ~= nil and Spring.IsSecondaryWindowActive()
 end
@@ -255,7 +171,77 @@ local function getSecondaryViewGeometry()
 			return sw, sh
 		end
 	end
-	return spGetViewGeometry()
+	return Spring.GetViewGeometry()
+end
+
+local SECONDARY_WIDGETS = {
+	["Secondary Build Menu"]            = true,
+	["Secondary Order Menu"]            = true,
+	["Secondary Info"]                  = true,
+	["Secondary AdvPlayersList"]        = true,
+	["Secondary Unit Groups"]           = true,
+	["Secondary Idle Builders"]         = true,
+	["AdvPlayersList Music Player New"] = true,
+	["AdvPlayersList Game Info"]        = true,
+	["Selected Units GL4"]              = true,
+	["Tooltip"]                         = true,
+	["Unit Stats"]                      = true,
+}
+
+local HIDE_ON_MAIN_WIDGETS = {
+	["Grid menu"]                       = true,
+	["Build menu"]                      = true,
+	["Order menu"]                      = true,
+	["Info"]                            = true,
+	["AdvPlayersList"]                  = true,
+	["Unit Groups"]                     = true,
+	["Idle Builders"]                   = true,
+	["Player-TV"]                       = true,
+	["Minimap"]                         = true,
+	["Picture-in-Picture Minimap"]      = true,
+}
+
+local DETACH_CALLINS = {
+	"DrawScreen",
+	"DrawScreenEffects",
+	"DrawScreenPost",
+	"MousePress",
+	"MouseMove",
+	"MouseWheel",
+	"IsAbove",
+	"ViewResize",
+}
+
+local HIDE_EXTRA_CALLINS = {
+	"KeyPress",
+	"KeyRelease",
+	"Update",
+	"GameFrame",
+	"SelectionChanged",
+	"CommandsChanged",
+	"UnitCommand",
+	"CommandNotify",
+	"ActiveCommandChanged",
+	"DrawWorld",
+}
+
+local realWH = nil
+local capturedSet = {}
+local capturedList = {} -- sorted by layer descending (back to front for DrawScreen)
+local hiddenMainSet = {}
+local lastRevision = -1
+local mouseOwner = nil
+
+local function getWH()
+	if not realWH then
+		if Spring.GetRealWidgetHandler then
+			realWH = Spring.GetRealWidgetHandler()
+		end
+		if not realWH then
+			realWH = widgetHandler
+		end
+	end
+	return realWH
 end
 
 local function getLayer(w)
@@ -271,27 +257,14 @@ local function getLayer(w)
 	return 0
 end
 
-local function getRealWidgetHandler()
-	if Spring.GetRealWidgetHandler then
-		local rwh = Spring.GetRealWidgetHandler()
-		if rwh then
-			return rwh
-		end
-	end
-	return widgetHandler
-end
-
 local function detachFromMain(w, alsoHiddenExtras)
-	local wh = getRealWidgetHandler()
-	if not wh or not wh.RemoveWidgetCallInRaw then
-		return
-	end
+	local wh = getWH()
 	for _, callin in ipairs(DETACH_CALLINS) do
-		if w[callin] then
+		if w[callin] and wh.RemoveWidgetCallInRaw then
 			pcall(wh.RemoveWidgetCallInRaw, wh, callin, w)
 		end
 	end
-	if alsoHiddenExtras then
+	if alsoHiddenExtras and wh.RemoveWidgetCallInRaw then
 		for _, callin in ipairs(HIDE_EXTRA_CALLINS) do
 			if w[callin] then
 				pcall(wh.RemoveWidgetCallInRaw, wh, callin, w)
@@ -301,7 +274,7 @@ local function detachFromMain(w, alsoHiddenExtras)
 end
 
 local function syncWidgets()
-	local wh = getRealWidgetHandler()
+	local wh = getWH()
 	if not wh or not wh.widgets then
 		return
 	end
@@ -321,18 +294,21 @@ local function syncWidgets()
 				activeNow[w] = true
 				if not capturedSet[w] then
 					capturedSet[w] = true
-					detachFromMain(w, false)
+					detachFromMain(w)
 					newlyCaptured[#newlyCaptured + 1] = w
+					Spring.Echo("[SecondaryMonitor] Captured widget for secondary window: " .. name)
 				end
 			elseif name and HIDE_ON_MAIN_WIDGETS[name] then
 				if not hiddenMainSet[w] then
 					hiddenMainSet[w] = true
 					detachFromMain(w, true)
+					Spring.Echo("[SecondaryMonitor] Detached duplicate main-screen widget: " .. name)
 				end
 			end
 		end
 	end
 
+	-- Rebuild sorted capturedList (back to front: higher layer first)
 	capturedList = {}
 	for w in pairs(capturedSet) do
 		if activeNow[w] then
@@ -348,6 +324,7 @@ local function syncWidgets()
 		return getLayer(a) > getLayer(b)
 	end)
 
+	-- Notify newly captured widgets of secondary UI dimensions
 	if #newlyCaptured > 0 and Spring.GetSecondaryViewGeometry then
 		local sw, sh = Spring.GetSecondaryViewGeometry()
 		if sw and sh and sw > 0 and sh > 0 then
@@ -355,18 +332,43 @@ local function syncWidgets()
 				if w.ViewResize then
 					local ok, err = pcall(w.ViewResize, w, sw, sh)
 					if not ok then
-						Spring.Echo(
-							"[SecondaryMonitor] ViewResize error in "
-								.. tostring(w.whInfo and w.whInfo.name)
-								.. ": "
-								.. tostring(err)
-						)
+						Spring.Echo("[SecondaryMonitor] ViewResize error in " .. tostring(w.whInfo and w.whInfo.name) .. ": " .. tostring(err))
 					end
 				end
 			end
 		end
 	end
 end
+
+local GUISHADER_PURGE_NAMES = {
+	"buildmenu",
+	"buildmenubuilders",
+	"buildmenubuildersnext",
+	"gridmenu",
+	"ordermenu",
+	"info",
+	"selectedunits",
+	"selectedunits_gl4",
+	"tooltip",
+	"tooltip_buildmenu",
+	"2tooltip_buildmenu",
+	"tooltip_ordermenu",
+	"2tooltip_ordermenu",
+	"tooltip_music",
+	"2tooltip_music",
+	"tooltip_advplayerlist",
+	"2tooltip_advplayerlist",
+	"unitstats",
+	"unit_stats_title",
+	"unit_stats_data",
+	"minimap",
+	"music",
+	"advplayerlist",
+	"displayinfo",
+	"unittotals",
+	"unitgroups",
+	"idlebuilders",
+}
 
 local function purgeSecondaryBlurRects()
 	if not WG or not WG.guishader then
@@ -397,28 +399,22 @@ end
 local function onSecondaryDraw(w, h)
 	syncWidgets()
 	purgeSecondaryBlurRects()
-
-	-- Hide WG.guishader during secondary draws so blur rects are not registered on the main screen.
+	-- Temporarily hide WG.guishader while secondary widgets draw so none of them
+	-- (including Tooltip's dynamic tooltip_* / 2tooltip_* rects) can register blur
+	-- rectangles on the main BenQ screen.
 	local savedGuiShader = WG and WG.guishader
 	if WG and savedGuiShader then
 		WG.guishader = nil
 	end
-
 	for i = 1, #capturedList do
 		local cw = capturedList[i]
 		if cw.DrawScreen then
 			local ok, err = pcall(cw.DrawScreen, cw, w, h)
 			if not ok then
-				Spring.Echo(
-					"[SecondaryMonitor] DrawScreen error in "
-						.. tostring(cw.whInfo and cw.whInfo.name)
-						.. ": "
-						.. tostring(err)
-				)
+				Spring.Echo("[SecondaryMonitor] DrawScreen error in " .. tostring(cw.whInfo and cw.whInfo.name) .. ": " .. tostring(err))
 			end
 		end
 	end
-
 	if WG and savedGuiShader then
 		WG.guishader = savedGuiShader
 	end
@@ -431,12 +427,7 @@ local function onSecondaryMousePress(x, y, button)
 		if cw.MousePress then
 			local ok, handled = pcall(cw.MousePress, cw, x, y, button)
 			if not ok then
-				Spring.Echo(
-					"[SecondaryMonitor] MousePress error in "
-						.. tostring(cw.whInfo and cw.whInfo.name)
-						.. ": "
-						.. tostring(handled)
-				)
+				Spring.Echo("[SecondaryMonitor] MousePress error in " .. tostring(cw.whInfo and cw.whInfo.name) .. ": " .. tostring(handled))
 			elseif handled then
 				mouseOwner = cw
 				return true
@@ -485,70 +476,31 @@ local function onSecondaryResize(w, h)
 end
 
 local function registerSecondaryHandler()
-	if Spring.SetSecondaryWindowHandler and isSecondaryActive() then
+	if Spring.SetSecondaryWindowHandler and Spring.IsSecondaryWindowActive and Spring.IsSecondaryWindowActive() then
 		Spring.SetSecondaryWindowHandler({
-			Draw = onSecondaryDraw,
-			MousePress = onSecondaryMousePress,
-			MouseMove = onSecondaryMouseMove,
+			Draw         = onSecondaryDraw,
+			MousePress   = onSecondaryMousePress,
+			MouseMove    = onSecondaryMouseMove,
 			MouseRelease = onSecondaryMouseRelease,
-			MouseWheel = onSecondaryMouseWheel,
-			Resize = onSecondaryResize,
+			MouseWheel   = onSecondaryMouseWheel,
+			Resize       = onSecondaryResize,
 		})
 	end
-end
-
-local registerCustomOptions
-
-function widget:Initialize()
-	if not Spring.IsSecondaryWindowActive and not Spring.SetSecondaryWindowEnabled then
-		widgetHandler:RemoveWidget(widget)
-		return
-	end
-
-	WG.SecondaryMonitor = {
-		IsActive = isSecondaryActive,
-		GetViewGeometry = getSecondaryViewGeometry,
-		GetLayoutMode = getLayoutMode,
-		GetLayout = function(widgetKey)
-			return LAYOUTS[getLayoutMode()][widgetKey]
-		end,
-		SetLayoutMode = function(mode)
-			Spring.SetConfigInt("SecondaryWindowLayout", mode)
-			if Spring.SetSecondaryWindowLayout then
-				Spring.SetSecondaryWindowLayout(mode)
-			end
-			if Spring.GetSecondaryViewGeometry then
-				local sw, sh = Spring.GetSecondaryViewGeometry()
-				if sw and sh and sw > 0 and sh > 0 then
-					onSecondaryResize(sw, sh)
-				end
-			end
-		end,
-	}
-
-	local wh = getRealWidgetHandler()
-	if isSecondaryActive() and wh and wh.EnableWidget then
-		if wh.IsWidgetKnown and wh:IsWidgetKnown("Build menu") then
-			wh:EnableWidget("Build menu")
-		end
-	end
-
-	registerSecondaryHandler()
-	registerCustomOptions()
 end
 
 local customOptionsRegistered = false
 local customOptionIds = {
 	"multiwin_monitor_mode",
-	"multiwin_layout_mode",
 	"multiwin_secondary_resolution",
+	"multiwin_secondary_layout",
 	"multiwin_swap_displays",
 }
 
-function registerCustomOptions()
+local function registerCustomOptions()
 	if customOptionsRegistered or not WG or not WG.options or not WG.options.addOptions then
 		return
 	end
+	-- If the BAR fork's native Video Settings options are already present, don't duplicate them.
 	if WG.options.getOptionsList then
 		for _, id in ipairs(WG.options.getOptionsList()) do
 			if id == "monitor_mode" then
@@ -601,14 +553,6 @@ function registerCustomOptions()
 		return 1
 	end
 
-	local function readLayoutMode()
-		local v = Spring.GetConfigInt("SecondaryWindowLayout", 0)
-		if v >= 0 and v <= 3 then
-			return v + 1
-		end
-		return 1
-	end
-
 	WG.options.addOptions({
 		{
 			id = "multiwin_monitor_mode",
@@ -641,25 +585,6 @@ function registerCustomOptions()
 			end,
 		},
 		{
-			id = "multiwin_layout_mode",
-			name = "Secondary Monitor Layout",
-			type = "select",
-			options = { "Auto", "Portrait", "Landscape (Left Monitor)", "Landscape (Right Monitor)" },
-			value = readLayoutMode(),
-			description = "Layout preset for the secondary tactical display (Auto detects portrait vs. landscape).",
-			onchange = function(option, value)
-				local mode = (value or 1) - 1
-				if WG.SecondaryMonitor and WG.SecondaryMonitor.SetLayoutMode then
-					WG.SecondaryMonitor.SetLayoutMode(mode)
-				else
-					Spring.SetConfigInt("SecondaryWindowLayout", mode)
-					if Spring.SetSecondaryWindowLayout then
-						Spring.SetSecondaryWindowLayout(mode)
-					end
-				end
-			end,
-		},
-		{
 			id = "multiwin_secondary_resolution",
 			name = "Secondary Monitor Resolution",
 			type = "select",
@@ -670,6 +595,25 @@ function registerCustomOptions()
 				local m = secondaryModes[value]
 				if m and Spring.SetSecondaryWindowResolution then
 					Spring.SetSecondaryWindowResolution(m.width, m.height, m.type ~= 3)
+				end
+			end,
+		},
+		{
+			id = "multiwin_secondary_layout",
+			name = "Secondary Monitor Layout",
+			type = "select",
+			options = { "Auto", "Portrait (Minimap Top)", "Landscape (Secondary Left)", "Landscape (Secondary Right)" },
+			value = math.max(1, math.min(4, Spring.GetConfigInt("SecondaryWindowLayout", 0) + 1)),
+			description = "Split layout for the secondary monitor: Auto picks Portrait or Landscape (Left/Right) from your display geometry.",
+			onchange = function(option, value)
+				local mode = value - 1
+				if WG.SecondaryMonitor and WG.SecondaryMonitor.SetLayoutMode then
+					WG.SecondaryMonitor.SetLayoutMode(mode)
+				else
+					Spring.SetConfigInt("SecondaryWindowLayout", mode)
+					if Spring.SetSecondaryWindowLayout then
+						Spring.SetSecondaryWindowLayout(mode)
+					end
 				end
 			end,
 		},
@@ -691,6 +635,37 @@ function registerCustomOptions()
 		},
 	})
 	customOptionsRegistered = true
+end
+
+function widget:Initialize()
+	if not Spring.IsSecondaryWindowActive and not Spring.SetSecondaryWindowEnabled then
+		widgetHandler:RemoveWidget(widget)
+		return
+	end
+
+	WG.SecondaryMonitor = {
+		IsActive = isSecondaryActive,
+		GetViewGeometry = getSecondaryViewGeometry,
+		GetLayoutMode = getLayoutMode,
+		GetLayout = function(widgetKey)
+			return LAYOUTS[getLayoutMode()][widgetKey]
+		end,
+		SetLayoutMode = function(mode)
+			Spring.SetConfigInt("SecondaryWindowLayout", mode)
+			if Spring.SetSecondaryWindowLayout then
+				Spring.SetSecondaryWindowLayout(mode)
+			end
+			if Spring.GetSecondaryViewGeometry then
+				local sw, sh = Spring.GetSecondaryViewGeometry()
+				if sw and sh and sw > 0 and sh > 0 then
+					onSecondaryResize(sw, sh)
+				end
+			end
+		end,
+	}
+
+	registerSecondaryHandler()
+	registerCustomOptions()
 end
 
 function widget:Update()

@@ -10,7 +10,7 @@ on:
       release_tag:
         description: 'GitHub Release tag name'
         type: string
-        default: 'multiwin-2026.09.03-beta2'
+        default: 'multiwin-2026.09.03-beta3'
   push:
     tags:
       - 'multiwin-*'
@@ -108,7 +108,16 @@ jobs:
       - name: Create bar-multiwin-widgets.zip
         run: |
           mkdir -p bundle/LuaUI/Widgets
-          cp luaui/Widgets/gui_secondary_*.lua bundle/LuaUI/Widgets/
+          cp \
+            luaui/Widgets/gui_secondary_monitor.lua \
+            luaui/Widgets/gui_buildmenu.lua \
+            luaui/Widgets/gui_ordermenu.lua \
+            luaui/Widgets/gui_info.lua \
+            luaui/Widgets/gui_advplayerslist.lua \
+            luaui/Widgets/gui_unitgroups.lua \
+            luaui/Widgets/gui_idle_builders.lua \
+            luaui/Widgets/camera_player_tv.lua \
+            bundle/LuaUI/Widgets/
 
           cat > bundle/bar-multiwin.sh <<'EOF'
           #!/usr/bin/env bash
@@ -171,15 +180,15 @@ jobs:
             Drop-in **`.zip`** engine + LuaUI overlay built on top of **Recoil `2026.09.03`** (online multiplayer & `BARb` AI compatible), designed for dual-monitor setups including mixed orientations/resolutions (e.g. landscape main + portrait secondary).
 
             ### What's New in This Build
-            - **All packages are now standard `.zip` archives** (no 7-Zip required on Windows or Linux).
-            - **Windows / VSync pacing fix**: `SwapAuxWindowBuffers` now temporarily sets swap interval to `0` on auxiliary swaps so VSync doesn't double-wait and halve framerate.
-            - **Stability fix**: `DrawSecondaryWindow` now snapshots auxiliary window IDs before calling into Lua so creating/destroying windows during draw cannot invalidate iterators.
-            - **Single source of truth**: removed legacy duplicated `sdlWindow2` / `win2*` / `secMouse*` mirrors in `CGlobalRendering`.
+            - **Landscape & Refined Portrait Layouts**: Added `Auto`, `Portrait`, `Landscape (Left Monitor)`, and `Landscape (Right Monitor)` layout presets with inner-edge minimap quadrant, full-window LuaUI, and vertical/multi-row icon grids — selectable live via **Settings → Custom / Plugins → Secondary Monitor Layout**.
+            - **Clean Parameterized Widgets**: Replaced the 7 duplicated `gui_secondary_*.lua` widgets with `WG.SecondaryMonitor`-parameterized versions of BAR's official widgets (zero duplicated widget code).
+            - **All packages are standard `.zip` archives** (no 7-Zip required on Windows or Linux).
+            - **Windows / VSync pacing fix**: `SwapAuxWindowBuffers` sets swap interval to `0` on auxiliary swaps so VSync doesn't double-wait and halve framerate.
 
             ### Downloads
             - **Linux (`*amd64-linux-multiwin.zip`)**: Tested on Linux (Wayland/EGL + NVIDIA).
             - **Windows (`*amd64-windows-multiwin.zip`)**: **Experimental / seeking Windows testers!** Please report any issues (WGL context, VSync pacing, exclusive fullscreen, or DPI scaling) with your `infolog.txt`.
-            - **Widgets (`bar-multiwin-widgets.zip`)**: Drop-in `gui_secondary_*.lua` widgets + `bar-multiwin.sh` / `bar-multiwin.bat` launch helpers.
+            - **Widgets (`bar-multiwin-widgets.zip`)**: `gui_secondary_monitor.lua` + 7 parameterized BAR widgets + `bar-multiwin.sh` / `bar-multiwin.bat` launch helpers.
 
             ### Quick Install (on top of an existing official BAR install)
             1. Make sure you already have official Beyond All Reason installed (handles your account, maps, and game updates).

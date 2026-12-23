@@ -775,6 +775,12 @@ local function checkGeothermalFeatures()
 end
 
 local function checkGuishader(force)
+	if WG.SecondaryMonitor and WG.SecondaryMonitor.IsActive() then
+		if WG.guishader then
+			WG.guishader.RemoveDlist("info")
+		end
+		return
+	end
 	tracy.ZoneBeginN("W:Info:CheckGuishader")
 	dlistGuishader = WG.FlowUI.guishaderCheckDlist(dlistGuishader, "info", function()
 		RectRound(backgroundRect[1], backgroundRect[2], backgroundRect[3], backgroundRect[4], elementCorner, 0, 1, 0, 0)
@@ -792,15 +798,30 @@ function widget:ViewResize()
 	ViewResizeUpdate = true
 	ui_scale = Spring.GetConfigFloat("ui_scale", 1)
 
-	vsx, vsy = Spring.GetViewGeometry()
+	if WG.SecondaryMonitor and WG.SecondaryMonitor.IsActive() then
+		vsx, vsy = WG.SecondaryMonitor.GetViewGeometry()
+	else
+		vsx, vsy = Spring.GetViewGeometry()
+	end
 
-	width = 0.2125
-	height = 0.14 * ui_scale
-	width = width / (vsx / vsy) * 1.78 -- make smaller for ultrawide screens
-	width = width * ui_scale
-	-- make pixel aligned
-	height = math_floor(height * vsy) / vsy
-	width = math_floor(width * vsx) / vsx
+	local leftX = 0
+	if WG.SecondaryMonitor and WG.SecondaryMonitor.IsActive() then
+		local layout = WG.SecondaryMonitor.GetLayout("info")
+		leftX = math_floor(layout.leftFrac * vsx)
+		local rightX = math_floor(layout.rightFrac * vsx)
+		local pixelW = rightX - leftX
+		local pixelH = math_floor(pixelW / layout.aspectRatio)
+		width = pixelW / vsx
+		height = pixelH / vsy
+	else
+		width = 0.2125
+		height = 0.14 * ui_scale
+		width = width / (vsx / vsy) * 1.78 -- make smaller for ultrawide screens
+		width = width * ui_scale
+		-- make pixel aligned
+		height = math_floor(height * vsy) / vsy
+		width = math_floor(width * vsx) / vsx
+	end
 
 	bgpadding = WG.FlowUI.elementPadding
 	elementCorner = WG.FlowUI.elementCorner
@@ -809,7 +830,7 @@ function widget:ViewResize()
 	UiElement = WG.FlowUI.Draw.Element
 	UiUnit = WG.FlowUI.Draw.Unit
 
-	backgroundRect = { 0, 0, width * vsx, height * vsy }
+	backgroundRect = { leftX, 0, leftX + math_floor(width * vsx), math_floor(height * vsy) }
 
 	doUpdate = true
 	if infoBgTex then

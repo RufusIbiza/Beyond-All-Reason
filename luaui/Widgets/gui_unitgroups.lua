@@ -84,7 +84,11 @@ local buildmenuAlwaysShow = false
 local buildmenuShowingPosY = 0
 
 function widget:ViewResize()
-	vsx, vsy = spGetViewGeometry()
+	if WG.SecondaryMonitor and WG.SecondaryMonitor.IsActive() then
+		vsx, vsy = WG.SecondaryMonitor.GetViewGeometry()
+	else
+		vsx, vsy = spGetViewGeometry()
+	end
 	uiScale = Spring.GetConfigFloat("ui_scale", 1)
 	height = setHeight * uiScale
 
@@ -99,33 +103,41 @@ function widget:ViewResize()
 	UiElement = WG.FlowUI.Draw.Element
 	UiUnit = WG.FlowUI.Draw.Unit
 
-	if WG.buildmenu then
-		buildmenuBottomPosition = WG.buildmenu.getBottomPosition()
-		buildmenuAlwaysShow = WG.buildmenu.getAlwaysShow()
-	end
-
-	local omPosX, omPosY, omWidth, omHeight = 0, 0, 0, 0
-	if WG.ordermenu then
-		omPosX, omPosY, omWidth, omHeight = WG.ordermenu.getPosition()
-	end
-	ordermenuPosY = omPosY
-
-	if buildmenuBottomPosition then
-		posY = omHeight + (widgetSpaceMargin / vsy)
-		if omPosX <= 0.01 then
-			posX = omPosX + omWidth + (widgetSpaceMargin / vsx)
-		else
-			posX = 0
-		end
-	else
-		posY = 0
-		posX = omPosX + omWidth + (widgetSpaceMargin / vsx)
-	end
-
-	if buildmenuBottomPosition and not buildmenuAlwaysShow then
+	if WG.SecondaryMonitor and WG.SecondaryMonitor.IsActive() then
+		local layout = WG.SecondaryMonitor.GetLayout("unitgroups")
+		posX = layout.posX
+		posY = layout.posY
+		height = layout.height
 		buildmenuShowingPosY = posY
-		if not selectedUnits[1] or not WG.buildmenu.getIsShowing() then
+	else
+		if WG.buildmenu then
+			buildmenuBottomPosition = WG.buildmenu.getBottomPosition()
+			buildmenuAlwaysShow = WG.buildmenu.getAlwaysShow()
+		end
+
+		local omPosX, omPosY, omWidth, omHeight = 0, 0, 0, 0
+		if WG.ordermenu then
+			omPosX, omPosY, omWidth, omHeight = WG.ordermenu.getPosition()
+		end
+		ordermenuPosY = omPosY
+
+		if buildmenuBottomPosition then
+			posY = omHeight + (widgetSpaceMargin / vsy)
+			if omPosX <= 0.01 then
+				posX = omPosX + omWidth + (widgetSpaceMargin / vsx)
+			else
+				posX = 0
+			end
+		else
 			posY = 0
+			posX = omPosX + omWidth + (widgetSpaceMargin / vsx)
+		end
+
+		if buildmenuBottomPosition and not buildmenuAlwaysShow then
+			buildmenuShowingPosY = posY
+			if not selectedUnits[1] or not WG.buildmenu.getIsShowing() then
+				posY = 0
+			end
 		end
 	end
 
@@ -370,22 +382,27 @@ local function drawContent()
 			end
 		end
 
+		local secLayout = WG.SecondaryMonitor
+			and WG.SecondaryMonitor.IsActive()
+			and WG.SecondaryMonitor.GetLayout("unitgroups")
+		local maxCols = secLayout and secLayout.maxCols
+		local cellStep = groupSize - backgroundPadding
 		local groupCounter = 0
 		groupButtons = {}
 		for group = 0, 9 do
 			if existingGroups[group] then
+				local col = maxCols and (groupCounter % maxCols) or groupCounter
+				local row = maxCols and floor(groupCounter / maxCols) or 0
+				local groupX1 = backgroundRect[1]
+					+ backgroundPadding
+					+ (cellStep * col)
+					+ (maxCols and 0 or startOffsetX)
+				local groupY1 = backgroundRect[2] + (posY - height > 0 and backgroundPadding or 0) + (cellStep * row)
 				local groupRect = {
-					backgroundRect[1]
-						+ backgroundPadding
-						+ ((groupSize - backgroundPadding) * groupCounter)
-						+ startOffsetX,
-					backgroundRect[2] + (posY - height > 0 and backgroundPadding or 0),
-					backgroundRect[1]
-						+ backgroundPadding
-						+ (groupSize - backgroundPadding)
-						+ ((groupSize - backgroundPadding) * groupCounter)
-						+ startOffsetX,
-					backgroundRect[4] - backgroundPadding,
+					groupX1,
+					groupY1,
+					groupX1 + cellStep,
+					maxCols and (groupY1 + cellStep) or (backgroundRect[4] - backgroundPadding),
 				}
 
 				local unitdefCounts = spGetGroupUnitsCounts(group)
@@ -581,7 +598,14 @@ local function updateList()
 		if numGroups > 0 and alwaysShowLabel then
 			startOffsetX = groupWidth
 		end
-		usedWidth = (groupWidth * mult) + backgroundPadding + backgroundPadding + startOffsetX
+		local secLayout = WG.SecondaryMonitor
+			and WG.SecondaryMonitor.IsActive()
+			and WG.SecondaryMonitor.GetLayout("unitgroups")
+		local maxCols = secLayout and secLayout.maxCols
+		local gridCols = maxCols and math.min(mult, maxCols) or mult
+		local gridRows = maxCols and math.ceil(mult / maxCols) or 1
+		usedWidth = (groupWidth * gridCols) + backgroundPadding + backgroundPadding + (maxCols and 0 or startOffsetX)
+		local boxHeight = maxCols and ((groupWidth * gridRows) + backgroundPadding + backgroundPadding) or usedHeight
 		if usedWidth > uiTexWidth then
 			uiTexWidth = usedWidth
 			if uiTex then
@@ -596,7 +620,7 @@ local function updateList()
 			floor(posX * vsx),
 			floor(posY * vsy),
 			floor(posX * vsx) + usedWidth,
-			floor(posY * vsy) + usedHeight,
+			floor(posY * vsy) + boxHeight,
 		}
 		if backgroundRect and (backgroundRect[3] ~= prevBackgroundX2 or backgroundRect[2] ~= prevBackgroundY1) then
 			if uiBgTex then
@@ -693,7 +717,12 @@ function widget:Update(dt)
 			widget:ViewResize()
 			doUpdate = true
 		end
-		if buildmenuBottomPosition and not buildmenuAlwaysShow and WG.info then
+		if
+			not (WG.SecondaryMonitor and WG.SecondaryMonitor.IsActive())
+			and buildmenuBottomPosition
+			and not buildmenuAlwaysShow
+			and WG.info
+		then
 			if
 				(not selectedUnits[1] or not WG.buildmenu.getIsShowing())
 				and (posX > 0 or not WG.info.getIsShowing())

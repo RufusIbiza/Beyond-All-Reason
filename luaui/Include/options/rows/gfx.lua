@@ -448,8 +448,8 @@ return function(model)
 				local borderless2 = Spring.GetConfigInt("SecondaryWindowBorderless", 1) == 1
 				local curW, curH = 0, 0
 				if Spring.GetSecondaryViewGeometry then
-					local sw, sh, fullH = Spring.GetSecondaryViewGeometry()
-					curW = sw or 0
+					local sw, sh, _, _, fullW, fullH = Spring.GetSecondaryViewGeometry()
+					curW = fullW or sw or 0
 					curH = fullH or sh or 0
 				end
 				for i, m in ipairs(secondaryModes) do
@@ -468,6 +468,32 @@ return function(model)
 				if m and Spring.SetSecondaryWindowResolution then
 					local isBorderless = (m.type ~= 3)
 					Spring.SetSecondaryWindowResolution(m.width, m.height, isBorderless)
+				end
+			end,
+		},
+		{
+			id = "secondary_layout",
+			group = "gfx",
+			category = types.basic,
+			available = hasMultiDisplays or hasDualWindowAPI,
+			visible = function()
+				return monitorMode == 3
+			end,
+			name = "Secondary Monitor Layout",
+			type = "select",
+			options = { "Auto", "Portrait (Minimap Top)", "Landscape (Secondary Left)", "Landscape (Secondary Right)" },
+			value = math.max(1, math.min(4, Spring.GetConfigInt("SecondaryWindowLayout", 0) + 1)),
+			description = "Split layout for the secondary monitor: Auto picks Portrait or Landscape (Left/Right) from your display geometry.",
+			onload = function(option)
+				option.value = math.max(1, math.min(4, Spring.GetConfigInt("SecondaryWindowLayout", 0) + 1))
+			end,
+			onchange = function(option, value)
+				local mode = value - 1
+				Spring.SetConfigInt("SecondaryWindowLayout", mode)
+				if WG.SecondaryMonitor and WG.SecondaryMonitor.SetLayoutMode then
+					WG.SecondaryMonitor.SetLayoutMode(mode)
+				elseif Spring.SetSecondaryWindowLayout then
+					Spring.SetSecondaryWindowLayout(mode)
 				end
 			end,
 		},

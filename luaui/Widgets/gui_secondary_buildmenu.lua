@@ -714,7 +714,7 @@ function widget:ViewResize()
 	if Spring.IsSecondaryWindowActive and Spring.IsSecondaryWindowActive() then
 		local layout = WG.SecondaryMonitor and WG.SecondaryMonitor.GetLayout("buildmenu")
 		if layout then
-			posX = layout.posX
+			posX = math_floor(layout.posX * vsx)
 			posX2 = math_floor((layout.posX + layout.width) * vsx)
 			width = layout.width
 			posY = layout.posY
@@ -723,9 +723,9 @@ function widget:ViewResize()
 			minColls = layout.minCols
 			maxColls = layout.maxCols
 		else
-			posX = 0.225
+			posX = math_floor(0.245 * vsx)
 			posX2 = vsx
-			width = 0.775
+			width = 0.755
 			posY = 1.0
 			posY2 = 0.34
 			height = posY - posY2

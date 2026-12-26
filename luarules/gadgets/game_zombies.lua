@@ -18,6 +18,8 @@ end
 --     0    respawn instantly
 --     > 0  custom respawn delay in seconds
 --     this replaces the power-based delay. A heap waits twice this delay.
+--   zombie_spawn_count_multiplier (default 0.25 for mobile builders, 1 for every other unit)
+--     multiplies the rolled pack size, rounded up. A value of 0 or less is ignored.
 --   zombie_wraith_respawn_pool (any value)
 --     adds the unit to the substitute pool. When the pool has any units, revived corpses, wraith
 --     respawns, and units captured by zombies rise as pool units instead of the original unit. Pool units
@@ -147,6 +149,7 @@ local zombieModeSettings = {
 ---@field multipleSpawns boolean?
 
 ---@class ZombieBuilderUnitDef
+---@field isBuilder boolean
 ---@field isFactory boolean
 ---@field canReclaim boolean
 ---@field canResurrect boolean
@@ -238,6 +241,7 @@ local PICK = {
 	HIGHEST = false,
 }
 local COMMANDER_SUBSTITUTION_POWER_MULTIPLIER = 0.5 -- to prevent T3 from being substituted in for commanders that die super early in the game.
+local BUILDER_SPAWN_COUNT_MULTIPLIER = 0.25
 
 local excessPower = 0
 
@@ -274,6 +278,8 @@ local pendingWraithFeeds = {}
 local pendingWraithSpawns = {}
 local wreckWraithFeeds = {}
 local createdFeaturesByPosition = {}
+-- a wreck hit after the engine's feature update is removed one frame after its heap appears
+local createdFeaturesLastFrameByPosition = {}
 local resurrectableWreckCells = {}
 local wreckCellIndex = {}
 local heapFeatureDefIDs = {}
@@ -541,6 +547,7 @@ do
 			size = unitDef.xsize,
 			isMobile = unitDef.speed > 0,
 			isCommander = customParams.iscommander and true or false,
+			spawnCountMultiplier = builderUnitDef.isBuilder and BUILDER_SPAWN_COUNT_MULTIPLIER or 1,
 			isPoolMember = isPoolMember,
 			forceRespawn = isPoolMember,
 			expiryLifetimeFrames = getExpiryLifetimeFrames(unitDef, rezPower),
@@ -561,6 +568,11 @@ do
 			else
 				unitDefData.customRespawnTime = customRespawnTime
 			end
+		end
+
+		local customSpawnCountMultiplier = tonumber(customParams.zombie_spawn_count_multiplier)
+		if customSpawnCountMultiplier and customSpawnCountMultiplier > 0 then
+			unitDefData.spawnCountMultiplier = customSpawnCountMultiplier
 		end
 
 		local captureOverride = customParams.scav_swap_override_captured
@@ -1133,6 +1145,7 @@ local function spawnZombies(unitDefID, spawnX, spawnY, spawnZ, facing, wasZombie
 	local spawnCount, experience = 1, math.max(inherited, experienceAtThisMinute())
 	if not wasZombie and unitDefData.isMobile then
 		spawnCount, experience = calculateSpawnCount(unitDefID, inherited)
+		spawnCount = math.ceil(spawnCount * unitDefData.spawnCountMultiplier)
 	end
 
 	local spawnUnitDefID, plannedCount, isSubstitute =
@@ -1951,7 +1964,8 @@ function gadget:GameFrame(frame)
 		pollWatchedBuilders()
 	end
 	processDueCorpses(frame)
-	if next(createdFeaturesByPosition) then
+	if next(createdFeaturesByPosition) or next(createdFeaturesLastFrameByPosition) then
+		createdFeaturesLastFrameByPosition = createdFeaturesByPosition
 		createdFeaturesByPosition = {}
 	end
 end
@@ -2176,8 +2190,7 @@ local function wasCorpseReclaimedOrResurrected(featureID)
 	return resurrectProgress ~= nil and resurrectProgress >= 1
 end
 
-local function findSuccessorFeatureID(featureID, featureX, featureY, featureZ)
-	local bucket = createdFeaturesByPosition[featurePositionKey(featureX, featureY, featureZ)]
+local function findSuccessorInBucket(bucket, featureID, featureX, featureY, featureZ)
 	if not bucket then
 		return
 	end
@@ -2193,6 +2206,17 @@ local function findSuccessorFeatureID(featureID, featureX, featureY, featureZ)
 		end
 	end
 	return successorFeatureID, successorX, successorZ
+end
+
+local function findSuccessorFeatureID(featureID, featureX, featureY, featureZ)
+	local positionKey = featurePositionKey(featureX, featureY, featureZ)
+	local successorFeatureID, successorX, successorZ =
+		findSuccessorInBucket(createdFeaturesByPosition[positionKey], featureID, featureX, featureY, featureZ)
+	if successorFeatureID then
+		return successorFeatureID, successorX, successorZ
+	end
+	local lastFrameBucket = createdFeaturesLastFrameByPosition[positionKey]
+	return findSuccessorInBucket(lastFrameBucket, featureID, featureX, featureY, featureZ)
 end
 
 local function passZombieHistoryToSuccessor(featureID)
@@ -2453,6 +2477,7 @@ local function clearWraithState()
 	pendingWraithSpawns = {}
 	wreckWraithFeeds = {}
 	createdFeaturesByPosition = {}
+	createdFeaturesLastFrameByPosition = {}
 end
 
 ---Drops every queued corpse spawn without affecting zombies already raised.
